@@ -1,0 +1,23 @@
+@host = http://localhost:5080
+
+### Turn 1
+# @name first
+POST {{host}}/api/chat
+Content-Type: application/json
+
+{ "message": "What is a credit note?" }
+
+### Turn 2
+POST {{host}}/api/chat
+Content-Type: application/json
+
+{
+  "message": "What reference number did I just give you? Reply with the number only.",
+  "conversationId": "{{first.response.body.$.conversationId}}"
+}
+
+### Empty message, expect 400
+POST {{host}}/api/chat
+Content-Type: application/json
+
+{ "message": "" }
