@@ -7,6 +7,9 @@ using System.Net;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using System.Net.ServerSentEvents;
+using System.Runtime.CompilerServices;
+using System.Diagnostics;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -117,6 +120,175 @@ app.MapPost("/api/chat", async (
         id, response.Text, response.FinishReason == ChatFinishReason.Length,
         response.ModelId, response.Usage?.InputTokenCount, response.Usage?.OutputTokenCount));
 });
+
+app.MapPost("/api/chat/stream", async (
+    ChatApiRequest request,
+    IChatClient client,
+    ConversationStore store,
+    IOptions<AiOptions> options,
+    CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Message) || request.Message.Length > 4000)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["message"] = ["Message is required, up to 4000 characters."]
+        });
+    }
+
+    var id = request.ConversationId ?? Guid.NewGuid();
+    ChatMessage[] history = [];
+
+    if (request.ConversationId is not null)
+    {
+        var existing = store.Get(id);
+        if (existing is null) return Results.NotFound();
+        history = existing;
+    }
+
+        var ai = options.Value;
+        
+    var stream = StreamReply(client, store, ai, id, history, request.Message, app.Logger, ct)
+        .GetAsyncEnumerator(ct);
+
+    try
+    {
+        await stream.MoveNextAsync(); // wait for the first event before committing to 200
+    }
+    catch (Exception ex)
+    {
+        await stream.DisposeAsync();
+
+        if (ct.IsCancellationRequested) return Results.StatusCode(499);
+
+        app.Logger.LogError(ex, "Model stream failed before output started. Model {Model}", ai.Model);
+
+        return ex switch
+        {
+            OperationCanceledException => Results.Problem(
+                title: "The model did not respond in time.", statusCode: 504),
+            HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound } => Results.Problem(
+                title: "The chat service is misconfigured.", statusCode: 500),
+            HttpRequestException => Results.Problem(
+                title: "The model service is unavailable.", statusCode: 503),
+            _ => Results.Problem(title: "The chat request failed.", statusCode: 500)
+        };
+    }
+
+    return TypedResults.ServerSentEvents(Replay(stream));
+});
+
+static async IAsyncEnumerable<SseItem<object>> StreamReply(
+    IChatClient client, ConversationStore store, AiOptions ai, Guid id,
+    ChatMessage[] history, string message, ILogger logger,
+    [EnumeratorCancellation] CancellationToken ct = default)
+{
+    // First line of the method, while the HTTP request span is current
+    var requestActivity = Activity.Current;
+
+    var userMessage = new ChatMessage(ChatRole.User, message);
+    List<ChatMessage> messages =
+    [
+        new(ChatRole.System, "You are a billing support assistant. If you lack data, say so."),
+        .. history,
+        userMessage
+    ];
+
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+    
+    timeout.CancelAfter(TimeSpan.FromSeconds(ai.TimeoutSeconds));
+
+    var chatOptions = new ChatOptions
+    {
+        Temperature = ai.Temperature,
+        MaxOutputTokens = ai.MaxOutputTokens
+    };
+
+    await using var source = client
+        .GetStreamingResponseAsync(messages, chatOptions, timeout.Token)
+        .GetAsyncEnumerator(timeout.Token);
+
+    var updates = new List<ChatResponseUpdate>();
+    var sentAny = false;
+
+    while (true)
+    {
+        var hasNext = false;
+        Exception? failure = null;
+
+        try
+        {
+            hasNext = await source.MoveNextAsync();
+
+            // Some providers end the stream quietly when the token is cancelled
+            if (!hasNext && !updates.Any(u => u.FinishReason is not null))
+                timeout.Token.ThrowIfCancellationRequested();
+        }
+        // Before the first event, let the endpoint map the exception to a status
+        catch (Exception ex) when (sentAny && !ct.IsCancellationRequested)
+        {
+            failure = ex;
+        }
+
+        if (failure is not null)
+        {
+            requestActivity?.SetStatus(ActivityStatusCode.Error, "Model stream did not complete");
+            requestActivity?.SetTag("billing.stream.outcome", "interrupted");
+
+            logger.LogError(failure, "Model stream failed after output started");
+            yield return new SseItem<object>(new { title = "The reply was interrupted." }, "error");
+            yield break;
+        }
+
+        if (!hasNext) break;
+
+        var update = source.Current;
+        updates.Add(update);
+
+        if (!string.IsNullOrEmpty(update.Text))
+        {
+            sentAny = true;
+            yield return new SseItem<object>(new { text = update.Text }, "delta");
+        }
+    }
+
+    var response = updates.ToChatResponse();
+
+    // A stream that ends quietly with no finish reason is not a complete answer
+    if (response.FinishReason is null)
+    {
+        requestActivity?.SetStatus(ActivityStatusCode.Error, "Model stream did not complete");
+        requestActivity?.SetTag("billing.stream.outcome", "incomplete");
+
+        logger.LogWarning("Model stream ended without a finish reason");
+        yield return new SseItem<object>(new { title = "The reply was incomplete." }, "error");
+        yield break;
+    }
+
+    store.Save(id, [.. history, userMessage, new ChatMessage(ChatRole.Assistant, response.Text)]);
+
+    yield return new SseItem<object>(new
+    {
+        conversationId = id,
+        isTruncated = response.FinishReason == ChatFinishReason.Length,
+        model = response.ModelId,
+        inputTokens = response.Usage?.InputTokenCount,
+        outputTokens = response.Usage?.OutputTokenCount
+    }, "done");
+}
+
+static async IAsyncEnumerable<SseItem<object>> Replay(IAsyncEnumerator<SseItem<object>> stream)
+{
+    try
+    {
+        do { yield return stream.Current; }
+        while (await stream.MoveNextAsync());
+    }
+    finally
+    {
+        await stream.DisposeAsync();
+    }
+}
 
 app.Run();
 
