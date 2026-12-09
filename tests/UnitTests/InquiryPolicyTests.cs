@@ -65,6 +65,8 @@ public class InquiryPolicyTests
             var label = $"input='{text}', urgency={urgency}, needsHuman={needsHuman}";
             Assert.True(result.Urgency >= urgency, $"urgency lowered: {label}");
             Assert.True(!needsHuman || result.NeedsHuman, $"needsHuman cleared: {label}");
+            if (refs.Count > 0)
+                Assert.True(result.NeedsHuman, $"reference present but needsHuman not set: {label}");
         }
     }
 
