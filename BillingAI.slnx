@@ -2,4 +2,8 @@
   <Folder Name="/src/">
     <Project Path="src/BillingAI.Api/BillingAI.Api.csproj" />
   </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/UnitTests/">
+    <Project Path="tests/UnitTests/BillingAI.UnitTests.csproj" />
+  </Folder>
 </Solution>

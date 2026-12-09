@@ -1,0 +1,8 @@
+v2 tuned | Hi, invoice INV-1001 was charged twice and I ... | raw Refund/High/True/[INV-1001] | guarded Refund/High/True/[INV-1001] | want PaymentIssue/High/True/[INV-1001] sec=8.6 out=65
+
+v2 tuned Hi, invoice INV-1001 was charged twice and I ...  sec=8.6 out=65
+
+v2 tuned RAW: category 0/1, urgency 1/1, needsHuman 1/1, references 1/1, invalid 0
+v2 tuned GUARDED: category 0/1, urgency 1/1, needsHuman 1/1, references 1/1
+v2 tuned guard changed 0 of 1; model references differed from regex 0 times
+
