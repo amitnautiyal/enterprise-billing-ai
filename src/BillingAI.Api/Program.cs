@@ -422,3 +422,5 @@ record BillingInquiry(
     [property: Description("Invoice or credit note numbers quoted in the message")] List<string> References,
     [property: Description("True if a human agent should handle this")] bool NeedsHuman,
     [property: Description("One-sentence summary in neutral wording")] string Summary);
+
+public partial class Program { }
