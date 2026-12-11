@@ -13,6 +13,8 @@ using System.Diagnostics;
 using System.ComponentModel;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,6 +25,31 @@ builder.Services.AddOptions<AiOptions>()
     .BindConfiguration("Ai")
     .ValidateDataAnnotations()
     .ValidateOnStart();
+
+var limits = builder.Configuration.GetSection("Ai").Get<AiOptions>() ?? new AiOptions();
+
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status503ServiceUnavailable;
+
+    o.AddConcurrencyLimiter("model", c =>
+    {
+        c.PermitLimit = limits.MaxConcurrentCalls;
+        c.QueueLimit = limits.MaxQueuedCalls;
+        c.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+    });
+
+    o.OnRejected = async (ctx, ct) =>
+    {
+        ctx.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("ModelBulkhead")
+            .LogWarning("Request rejected: model concurrency limit reached");
+
+        ctx.HttpContext.Response.Headers["Retry-After"] = limits.RetryAfterSeconds.ToString();
+        await Results.Problem(title: "The model service is busy. Retry later.", statusCode: 503)
+            .ExecuteAsync(ctx.HttpContext);
+    };
+});
 
 const string AiSource = "BillingAI.Chat";
 const string InquiryPrompt = """
@@ -57,6 +84,7 @@ builder.Services.AddOpenTelemetry()
         );
 
 var app = builder.Build();
+app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())
     app.MapOpenApi();
@@ -134,7 +162,7 @@ app.MapPost("/api/chat", async (
     return Results.Ok(new ChatApiResponse(
         id, response.Text, response.FinishReason == ChatFinishReason.Length,
         response.ModelId, response.Usage?.InputTokenCount, response.Usage?.OutputTokenCount));
-});
+}).RequireRateLimiting("model");
 
 app.MapPost("/api/chat/stream", async (
     ChatApiRequest request,
@@ -191,7 +219,7 @@ app.MapPost("/api/chat/stream", async (
     }
 
     return TypedResults.ServerSentEvents(Replay(stream));
-});
+}).RequireRateLimiting("model");
 
 app.MapPost("/api/chat/structured", async (
     StructuredApiRequest request,
@@ -263,7 +291,7 @@ app.MapPost("/api/chat/structured", async (
     return Results.Ok(new StructuredApiResponse(
         guarded, adjustments, response.ModelId, response.FinishReason?.Value,
         response.Usage?.InputTokenCount, response.Usage?.OutputTokenCount));
-});
+}).RequireRateLimiting("model");
 
 static async IAsyncEnumerable<SseItem<object>> StreamReply(
     IChatClient client, ConversationStore store, AiOptions ai, Guid id,
@@ -402,6 +430,9 @@ class AiOptions
     [Range(0.0, 2.0)] public float Temperature { get; set; } = 0.2f;
     [Range(1, 4096)] public int MaxOutputTokens { get; set; } = 300;
     [Range(1, 90)] public int TimeoutSeconds { get; set; } = 60;
+    [Range(1, 64)] public int MaxConcurrentCalls { get; set; } = 2;
+    [Range(0, 64)] public int MaxQueuedCalls { get; set; } = 2;
+    [Range(1, 300)] public int RetryAfterSeconds { get; set; } = 10;
 }
 
 record StructuredApiRequest(string Message);
