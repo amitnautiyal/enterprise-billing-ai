@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 
-static class InquiryPolicy
+namespace BillingAI.Domain;
+
+public static class InquiryPolicy
 {
     public static (BillingInquiry Result, List<string> Adjustments) Apply(BillingInquiry m, string input)
     {

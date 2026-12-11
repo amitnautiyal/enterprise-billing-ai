@@ -17,5 +17,8 @@
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
     <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BillingAI.Domain\BillingAI.Domain.csproj" />
+  </ItemGroup>
 
 </Project>

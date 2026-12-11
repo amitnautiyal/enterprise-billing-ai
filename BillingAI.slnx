@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/BillingAI.Api/BillingAI.Api.csproj" />
+    <Project Path="src/BillingAI.Domain/BillingAI.Domain.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/IntegrationTests/">

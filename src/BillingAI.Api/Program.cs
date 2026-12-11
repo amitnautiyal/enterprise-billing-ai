@@ -15,6 +15,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using BillingAI.Domain;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -440,18 +441,5 @@ record StructuredApiRequest(string Message);
 record StructuredApiResponse(
     BillingInquiry Result, List<string> Adjustments, string? Model, string? FinishReason,
     long? InputTokens, long? OutputTokens);
-
-[JsonConverter(typeof(JsonStringEnumConverter<Category>))]
-enum Category { Invoice, CreditNote, Refund, PaymentIssue, Other }
-
-[JsonConverter(typeof(JsonStringEnumConverter<Urgency>))]
-enum Urgency { Low, Normal, High }
-
-record BillingInquiry(
-    [property: Description("What the message is mainly about")] Category Category,
-    [property: Description("How urgent the request is")] Urgency Urgency,
-    [property: Description("Invoice or credit note numbers quoted in the message")] List<string> References,
-    [property: Description("True if a human agent should handle this")] bool NeedsHuman,
-    [property: Description("One-sentence summary in neutral wording")] string Summary);
 
 public partial class Program { }

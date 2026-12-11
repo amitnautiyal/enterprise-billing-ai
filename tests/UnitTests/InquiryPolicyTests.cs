@@ -1,5 +1,5 @@
 ﻿using Xunit;
-
+using BillingAI.Domain;
 public class InquiryPolicyTests
 {
     static BillingInquiry Model(Category c = Category.Other, Urgency u = Urgency.Low,
