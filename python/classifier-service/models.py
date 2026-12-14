@@ -1,6 +1,7 @@
 from enum import StrEnum
+from typing import Annotated  # attaches extra rules to a type
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.alias_generators import to_camel
 
 
@@ -33,3 +34,10 @@ class BillingInquiry(BaseModel):
     references: list[str] = Field(description="Invoice or credit note numbers quoted in the message")
     needs_human: bool = Field(description="True if a human agent should handle this")
     summary: str = Field(description="One-sentence summary in neutral wording")
+
+class InquiryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)   # no unknown fields or type conversion
+
+    # Text with surrounding spaces removed, then 1 to 4000 characters
+    message: Annotated[str, StringConstraints(strip_whitespace=True,
+                                              min_length=1, max_length=4000)]    
