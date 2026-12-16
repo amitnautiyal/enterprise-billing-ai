@@ -1,9 +1,12 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient  # in-memory test host
 from pydantic import ValidationError
 
 from main import app, get_classifier
 from settings import get_settings
+from tests.fakes import GOOD_JSON, FakeClient, classifier_for, make_reply
 
 
 class FailingClassifier:                     # fake that always fails
@@ -11,20 +14,13 @@ class FailingClassifier:                     # fake that always fails
         raise RuntimeError("internal-detail")
 
 
-# A fixture is shared setup and teardown; tests receive it by naming it as a parameter
-@pytest.fixture
-def client():
-    get_settings.cache_clear()               # don't reuse settings from another test
-    with TestClient(app) as test_client:     # "with" runs the lifespan
-        yield test_client                    # the test runs here
-    app.dependency_overrides.clear()         # remove fakes afterwards
-
-
 def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
 
 
 def test_classify_returns_the_contract_fields(client):
+    fake = FakeClient(reply=make_reply(GOOD_JSON))       # a canned model reply
+    app.dependency_overrides[get_classifier] = lambda: classifier_for(fake)
     response = client.post("/classify", json={"message": "Where is INV-1001?"})
     assert response.status_code == 200
     assert set(response.json()) == {"category", "urgency", "references",
