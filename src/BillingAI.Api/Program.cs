@@ -16,11 +16,13 @@ using System.Text.RegularExpressions;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using BillingAI.Domain;
+using BillingAI.Api.Classification;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<ConversationStore>();
+builder.Services.AddPythonClassifier();
 
 builder.Services.AddOptions<AiOptions>()
     .BindConfiguration("Ai")

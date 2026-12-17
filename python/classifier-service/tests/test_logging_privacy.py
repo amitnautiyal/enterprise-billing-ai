@@ -3,9 +3,8 @@ import logging
 
 import httpx
 import pytest
-from openai import APIStatusError
-
 from main import app, get_classifier
+from openai import APIStatusError
 from tests.fakes import GOOD_JSON, FakeClient, classifier_for, make_reply
 
 CANARY = "CANARY-4111-SECRET"                      # a fake secret we can search for

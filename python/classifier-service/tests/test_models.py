@@ -1,9 +1,8 @@
 import json  # converts Python objects to JSON text
 
 import pytest  # the test framework, like xUnit
-from pydantic import ValidationError  # raised when validation fails
-
 from models import BillingInquiry  # the class under test
+from pydantic import ValidationError  # raised when validation fails
 
 # A valid payload, shared by the tests (a dict is like Dictionary<string, object>)
 GOOD = {"category": "Invoice", "urgency": "Normal", "references": ["INV-1001"],
