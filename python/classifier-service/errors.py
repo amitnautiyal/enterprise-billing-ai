@@ -107,4 +107,4 @@ def add_error_handling(app: FastAPI) -> None:
         # error type names only). Step 5 reviews logging properly
         logger.warning("Classifier failed: %s (%s), request %s",
                        type(exc).__name__, exc, request.state.request_id)
-        return problem(request, exc.status, exc.title)
+        return problem(request, exc.status, exc.title, headers=exc.headers)

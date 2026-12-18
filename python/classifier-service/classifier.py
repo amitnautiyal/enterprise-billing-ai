@@ -58,7 +58,20 @@ class ProviderUnavailable(ClassifierError):   # connection refused, DNS, network
     status = 503
     title = "The model service is unavailable."
 
+class ClassifierError(Exception):
+    status = 500
+    title = "The classification failed."
+    # Extra response headers for this kind of failure. Most have none
+    headers: dict[str, str] | None = None
 
+
+class ProviderUnavailable(ClassifierError):   # connection refused, DNS, network
+    status = 503
+    title = "The model service is unavailable."
+    # Tells the caller when trying again is reasonable (seconds).
+    # 10 because a cold model load took about 10 s on Day 3
+    headers = {"Retry-After": "10"}
+    
 class ProviderTimeout(ClassifierError):       # our deadline or the SDK's timeout
     status = 504
     title = "The model did not respond in time."
