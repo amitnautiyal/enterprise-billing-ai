@@ -16,6 +16,9 @@ public sealed class PythonClassifierOptions : IValidatableObject
     // Assigned to HttpClient.Timeout. Last resort if the endpoint's cancellation never arrives
     [Range(1, 360)] public int HttpClientTimeoutSeconds { get; set; } = 70;
 
+    // Used when Python says 503 without a Retry-After, or can't be reached at all
+    [Range(1, 300)] public int DefaultRetryAfterSeconds { get; set; } = 10;
+
     public IEnumerable<ValidationResult> Validate(ValidationContext context)
     {
         if (EndpointTimeoutSeconds <= ExpectedPythonTimeoutSeconds)
