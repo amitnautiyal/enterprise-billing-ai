@@ -50,3 +50,12 @@ def test_log_line_carries_the_trace_id(client, caplog):
         response = client.post("/classify", json={"message": "Where is INV-1001?"})
     # The summary line written inside the classifier names the same request as the header
     assert f"request={response.headers['X-Request-ID']}" in caplog.text
+
+def test_log_line_has_the_input_length_but_not_the_input(client, caplog):
+    app.dependency_overrides[get_classifier] = lambda: classifier_for(
+        FakeClient(reply=make_reply(GOOD_JSON)))
+    message = "Where is INV-1001?"                        # 18 characters
+    with caplog.at_level(logging.INFO, logger="uvicorn.error"):
+        client.post("/classify", json={"message": message})
+    assert "chars_in=18" in caplog.text                   # the shape is logged
+    assert message not in caplog.text                     # the content is not    

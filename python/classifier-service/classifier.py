@@ -149,9 +149,10 @@ class OllamaClassifier:
         # summary and references can contain customer data
         usage = response.usage           # may be missing, so handle None
         logger.info(
-            "classified model=%s prompt=%s latency_ms=%.0f tokens_in=%s tokens_out=%s "
+            "classified model=%s prompt=%s latency_ms=%.0f chars_in=%d tokens_in=%s tokens_out=%s "
             "finish=%s category=%s urgency=%s needs_human=%s request=%s",
             self.model, PROMPT_VERSION, (time.perf_counter() - started) * 1000,
+            len(message),                    # a number only: reveals nothing about the content
             usage.prompt_tokens if usage else None,
             usage.completion_tokens if usage else None,
             choice.finish_reason, result.category.value, result.urgency.value,

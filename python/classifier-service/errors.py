@@ -1,9 +1,12 @@
 import logging
+import re
 import time
 import traceback
 import uuid
 from pathlib import Path
 
+from classifier import ClassifierError
+from context import request_id_var
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -17,10 +20,19 @@ from starlette.types import (  # type names for ASGI
     Send,
 )
 
-from classifier import ClassifierError
-from context import request_id_var
-
 logger = logging.getLogger("uvicorn.error")
+
+# Accept only a plain, bounded ID: letters, digits and hyphens, 8 to 64 characters.
+# Anything else (spaces, newlines, huge values) could forge or flood log lines
+SAFE_ID = re.compile(r"[A-Za-z0-9-]{8,64}")
+
+# Returns the caller's X-Request-ID if it is safe, otherwise None
+def incoming_request_id(scope: Scope) -> str | None:
+    for name, value in scope["headers"]:        # ASGI headers: list of (bytes, bytes)
+        if name == b"x-request-id":             # names arrive lower-cased
+            text = value.decode("latin-1")      # headers are bytes; latin-1 never fails
+            return text if SAFE_ID.fullmatch(text) else None
+    return None
 
 
 # Builds every error response in one shape
@@ -53,7 +65,7 @@ class RequestContextMiddleware:
             await self.app(scope, receive, send)
             return
 
-        request_id = uuid.uuid4().hex
+        request_id = incoming_request_id(scope) or uuid.uuid4().hex # Adopt the caller's ID when it is safe, so both services log the same one
         scope.setdefault("state", {})["request_id"] = request_id   # what request.state reads
         request_id_var.set(request_id)    # every log call in this request can now read it
         started = time.perf_counter()
