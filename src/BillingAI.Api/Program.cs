@@ -232,20 +232,24 @@ app.MapPost("/api/chat/structured", async (
     {
         outcome = await classifier.ClassifyAsync(request.Message, ct);
     }
-    catch (ClassificationFailedException ex)
+        catch (ClassificationFailedException ex)
     {
         var d = ex.Decision;
 
-        // Reason is a fixed code, never upstream text. The inner exception goes to the log only
-        app.Logger.Log(d.Level, ex.InnerException, "Classification failed: {Reason}, status {Status}",
-            d.Reason, d.Status);
+        // The same ID we sent to Python (a trace ID when there is a trace)
+        var traceId = Activity.Current?.TraceId.ToString() ?? http.TraceIdentifier;
+
+        app.Logger.Log(d.Level, ex.InnerException,
+            "Classification failed: {Reason}, status {Status}, request={RequestId}",
+            d.Reason, d.Status, traceId);
 
         if (d.Status == 499) return Results.StatusCode(499);     // nobody is listening
 
         if (d.RetryAfterSeconds is { } seconds)
             http.Response.Headers.RetryAfter = RetryAfter.Spread(seconds).ToString();
 
-        return Results.Problem(title: d.Title, statusCode: d.Status);
+        return Results.Problem(title: d.Title, statusCode: d.Status,
+            extensions: new Dictionary<string, object?> { ["traceId"] = traceId });
     }
 
     var (guarded, adjustments) = InquiryPolicy.Apply(outcome.Inquiry, request.Message);
