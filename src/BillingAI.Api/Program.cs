@@ -1,22 +1,22 @@
-using System.ComponentModel.DataAnnotations;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Options;
-using OllamaSharp;
 using System.Collections.Concurrent;
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
 using System.Net;
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Resources;
-using OpenTelemetry.Trace;
 using System.Net.ServerSentEvents;
 using System.Runtime.CompilerServices;
-using System.Diagnostics;
-using System.ComponentModel;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
-using BillingAI.Domain;
 using BillingAI.Api.Classification;
+using BillingAI.Domain;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Options;
+using OllamaSharp;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -96,7 +96,7 @@ app.MapPost("/api/chat", async (
         });
     }
 
-        var id = request.ConversationId ?? Guid.NewGuid();
+    var id = request.ConversationId ?? Guid.NewGuid();
     ChatMessage[] history = [];
 
     if (request.ConversationId is not null)
@@ -116,7 +116,7 @@ app.MapPost("/api/chat", async (
     ];
 
     var ai = options.Value;
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
     timeout.CancelAfter(TimeSpan.FromSeconds(ai.TimeoutSeconds));
 
     ChatResponse response;
@@ -137,7 +137,7 @@ app.MapPost("/api/chat", async (
         app.Logger.LogWarning(ex, "Model call timed out");
         return Results.Problem(title: "The model did not respond in time.", statusCode: 504);
     }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+    catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
     {
         app.Logger.LogCritical(ex, "Model {Model} not found. Check configuration", ai.Model);
         return Results.Problem(title: "The chat service is misconfigured.", statusCode: 500);
@@ -181,8 +181,8 @@ app.MapPost("/api/chat/stream", async (
         history = existing;
     }
 
-        var ai = options.Value;
-        
+    var ai = options.Value;
+
     var stream = StreamReply(client, store, ai, id, history, request.Message, app.Logger, ct)
         .GetAsyncEnumerator(ct);
 
@@ -232,18 +232,19 @@ app.MapPost("/api/chat/structured", async (
     {
         outcome = await classifier.ClassifyAsync(request.Message, ct);
     }
-        catch (ClassificationFailedException ex)
+    catch (ClassificationFailedException ex)
     {
         var d = ex.Decision;
 
         // The same ID we sent to Python (a trace ID when there is a trace)
         var traceId = Activity.Current?.TraceId.ToString() ?? http.TraceIdentifier;
 
-        app.Logger.Log(d.Level, ex.InnerException,
+        // A caller leaving is normal, so log it without the cancellation stack trace
+        var cause = d.Status == 499 ? null : ex.InnerException;
+
+        app.Logger.Log(d.Level, cause,
             "Classification failed: {Reason}, status {Status}, request={RequestId}",
             d.Reason, d.Status, traceId);
-
-        if (d.Status == 499) return Results.StatusCode(499);     // nobody is listening
 
         if (d.RetryAfterSeconds is { } seconds)
             http.Response.Headers.RetryAfter = RetryAfter.Spread(seconds).ToString();
@@ -277,7 +278,7 @@ static async IAsyncEnumerable<SseItem<object>> StreamReply(
     ];
 
     using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-    
+
     timeout.CancelAfter(TimeSpan.FromSeconds(ai.TimeoutSeconds));
 
     var chatOptions = new ChatOptions
