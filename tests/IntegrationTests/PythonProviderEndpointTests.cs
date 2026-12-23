@@ -1,20 +1,20 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using BillingAI.Api.Classification;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using BillingAI.Api.Classification;
 using Xunit;
-using System.Diagnostics;
 
 public class PythonProviderEndpointTests
 {
     // Plays the Python service. Remembers the X-Request-ID of every request it receives
-        // Plays the Python service. Remembers the X-Request-ID of every request it receives
+    // Plays the Python service. Remembers the X-Request-ID of every request it receives
     private sealed class StubHandler(Func<CancellationToken, Task<HttpResponseMessage>> respond)
         : HttpMessageHandler
     {
@@ -34,6 +34,9 @@ public class PythonProviderEndpointTests
     // What the Python model returned on Day 3 for "Where is INV-1001?". The guard should correct it
     const string Valid =
         """{"category":"Other","urgency":"Low","references":[],"needsHuman":false,"summary":"Invoice location query"}""";
+
+    const string ValidWithNonNullUsage =
+        """{"category":"Other","urgency":"Low","references":[],"needsHuman":false,"summary":"Invoice location query","model":"llama3.2:3b","usage":{"inputTokens":191,"outputTokens":39}}""";
 
     private static HttpResponseMessage Reply(HttpStatusCode status, string body) =>
         new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
@@ -68,6 +71,32 @@ public class PythonProviderEndpointTests
         var root = JsonDocument.Parse(body).RootElement;
         Assert.Equal("Invoice", root.GetProperty("result").GetProperty("category").GetString());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("model").ValueKind);   // Python reports none yet
+    }
+
+    [Fact]
+    public async Task ValidPythonReplyWithNoUsage_ReceivesNullUsageValues()
+    {
+        var (response, body) = await Post(new(() => Reply(HttpStatusCode.OK, Valid)));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var root = JsonDocument.Parse(body).RootElement;
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("model").ValueKind);
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("inputTokens").ValueKind);
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("outputTokens").ValueKind);
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("finishReason").ValueKind);
+    }
+
+    [Fact]
+    public async Task ValidPythonReplyWithUsage_IsAccepted()
+    {
+        var (response, body) = await Post(new(() => Reply(HttpStatusCode.OK, ValidWithNonNullUsage)));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var root = JsonDocument.Parse(body).RootElement;
+        Assert.Equal("llama3.2:3b", root.GetProperty("model").GetString());
+        Assert.Equal(191, root.GetProperty("inputTokens").GetInt64());
+        Assert.Equal(39, root.GetProperty("outputTokens").GetInt64());
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("finishReason").ValueKind);
     }
 
     // Each upstream failure comes with a body full of "secrets" that must never reach the caller
@@ -156,7 +185,7 @@ public class PythonProviderEndpointTests
         Assert.True(cancelled);                              // the call was cancelled, not abandoned
     }
 
-        [Fact]
+    [Fact]
     public async Task CallerLeaves_CancelsTheUpstreamCallPromptly()
     {
         var reached = new TaskCompletionSource();

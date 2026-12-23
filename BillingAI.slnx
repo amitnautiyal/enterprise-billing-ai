@@ -3,7 +3,9 @@
     <Project Path="src/BillingAI.Api/BillingAI.Api.csproj" />
     <Project Path="src/BillingAI.Domain/BillingAI.Domain.csproj" />
   </Folder>
-  <Folder Name="/tests/" />
+  <Folder Name="/tests/">
+    <Project Path="tests/EvaluationTests/EvaluationTests.csproj" />
+  </Folder>
   <Folder Name="/tests/IntegrationTests/">
     <Project Path="tests/IntegrationTests/BillingAI.IntegrationTests.csproj" />
   </Folder>

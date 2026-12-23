@@ -8,6 +8,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Threading.RateLimiting;
+using BillingAI.Api;
 using BillingAI.Api.Classification;
 using BillingAI.Domain;
 using Microsoft.AspNetCore.RateLimiting;
@@ -76,6 +77,7 @@ builder.Services.AddOpenTelemetry()
         );
 
 var app = builder.Build();
+StartupConfiguration.Log(app.Logger, app.Configuration, app.Environment.EnvironmentName);
 app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())

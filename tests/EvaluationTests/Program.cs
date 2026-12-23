@@ -1,11 +1,12 @@
 ﻿using System.ComponentModel;
+using System.Diagnostics;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using BillingAI.Domain;
 using Microsoft.Extensions.AI;
 using OllamaSharp;
-using System.Diagnostics;
-using BillingAI.Domain;
 
+if (args is ["parity-preflight"]) { await Parity.Preflight("llama3.2:3b"); return; }
 var model = args.Length > 0 ? args[0] : "llama3.2:3b";
 var think = args.Length > 1 ? args[1] : "default";   // default | on | off
 
@@ -102,9 +103,9 @@ foreach (var (promptName, prompt) in new[] { ("v2", v2), ("v3", v3) })
         foreach (var c in set)
         {
             List<ChatMessage> messages = [new(ChatRole.System, prompt), new(ChatRole.User, c.Input)];
-            ChatResponse<BillingInquiry>? response = null;   
+            ChatResponse<BillingInquiry>? response = null;
             var callTimer = Stopwatch.StartNew();
-         
+
             try
             {
                 response = await client.GetResponseAsync<BillingInquiry>(
@@ -148,12 +149,12 @@ foreach (var (promptName, prompt) in new[] { ("v2", v2), ("v3", v3) })
             if (rawScore.Contains(false) || guardedScore.Contains(false))
                 Log($"{promptName} {setName} | {Short(c.Input)} | raw {Fmt(r)} | guarded {Fmt(g)} | want " +
                                   $"{c.Category}/{c.Urgency}/{c.NeedsHuman}/[{string.Join(",", c.Refs)}] sec={callTimer.Elapsed.TotalSeconds:F1} out={response.Usage?.OutputTokenCount}");
-            
+
             Log($"\n{promptName} {setName} {Short(c.Input)}  sec={callTimer.Elapsed.TotalSeconds:F1} out={response.Usage?.OutputTokenCount}");
         }
 
         var n = set.Length;
-        
+
         Log($"\n{promptName} {setName} RAW: category {raw[0]}/{n}, urgency {raw[1]}/{n}, needsHuman {raw[2]}/{n}, references {raw[3]}/{n}, invalid {invalid}");
         Log($"{promptName} {setName} GUARDED: category {guarded[0]}/{n}, urgency {guarded[1]}/{n}, needsHuman {guarded[2]}/{n}, references {guarded[3]}/{n}");
         Log($"{promptName} {setName} guard changed {guardChanged} of {n}; model references differed from regex {refsDiffer} times\n");

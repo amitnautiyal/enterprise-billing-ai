@@ -8,6 +8,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="BillingAI.UnitTests" />
     <InternalsVisibleTo Include="BillingAI.IntegrationTests" />
+    <InternalsVisibleTo Include="EvaluationTests" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />

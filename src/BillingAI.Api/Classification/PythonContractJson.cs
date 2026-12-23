@@ -12,6 +12,7 @@ public static class PythonContractJson
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,     // like extra="forbid"
         RespectRequiredConstructorParameters = true,                      // missing field = error
         RespectNullableAnnotations = true,                                // null for a non-nullable = error
+        NumberHandling = JsonNumberHandling.Strict,                       // the Web preset allows numbers written as strings
         // Converters listed here win over the [JsonConverter] attribute on the enum types
         Converters = { new ExactEnumConverter<Category>(), new ExactEnumConverter<Urgency>() }
     };

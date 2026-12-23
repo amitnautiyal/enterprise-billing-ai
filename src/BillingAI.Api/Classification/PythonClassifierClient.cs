@@ -8,7 +8,7 @@ namespace BillingAI.Api.Classification;
 public sealed class PythonClassifierClient(
     HttpClient http, ILogger<PythonClassifierClient>? logger = null)
 {
-    public async Task<BillingInquiry> ClassifyAsync(string message, CancellationToken ct)
+    public async Task<PythonClassifyResponse> ClassifyAsync(string message, CancellationToken ct)
     {
         // The current request's trace ID: 32 hex characters, which Python's SAFE_ID accepts.
         // Use TraceId, not Activity.Id (that one is "00-<trace>-<span>-01", a different string).
@@ -37,7 +37,10 @@ public sealed class PythonClassifierClient(
         if (!response.IsSuccessStatusCode)
             throw new PythonServiceException(response.StatusCode, response.Headers.RetryAfter?.Delta);
 
-        return await response.Content.ReadFromJsonAsync<BillingInquiry>(PythonContractJson.Options, ct)
+        var reply = await response.Content.ReadFromJsonAsync<PythonClassifyResponse>(PythonContractJson.Options, ct)
             ?? throw new InvalidOperationException("The classifier returned a null body.");
+            
+        reply.Validate();
+        return reply;
     }
 }

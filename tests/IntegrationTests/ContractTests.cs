@@ -17,15 +17,37 @@ public class ContractTests
             });
     }
 
-    private static string Read(string relativePath)
+    // Tests run from bin/..., so walk upwards until we find the contracts folder
+    private static string ContractsFolder()
     {
-        // Tests run from bin/..., so walk upwards until we find the contracts folder
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            var path = Path.Combine(dir.FullName, "contracts", "billing-inquiry", relativePath);
-            if (File.Exists(path)) return File.ReadAllText(path);
+            var path = Path.Combine(dir.FullName, "contracts", "billing-inquiry");
+            if (Directory.Exists(path)) return path;
         }
-        throw new FileNotFoundException(relativePath);
+        throw new DirectoryNotFoundException("contracts/billing-inquiry");
+    }
+
+    private static string Read(string relativePath) =>
+        File.ReadAllText(Path.Combine(ContractsFolder(), relativePath));
+
+    // Every file in the folder becomes a test case, so a new payload can't be forgotten
+    public static TheoryData<string> ValidNames() => Names("valid");
+    public static TheoryData<string> InvalidNames() => Names("invalid");
+
+    private static TheoryData<string> Names(string kind)
+    {
+        var names = Directory.GetFiles(Path.Combine(ContractsFolder(), kind), "*.json")
+            .Select(f => Path.GetFileNameWithoutExtension(f)!)
+            .Order()
+            .ToList();
+
+        // An empty theory passes silently, which is exactly the failure we just met
+        Assert.NotEmpty(names);
+
+        var data = new TheoryData<string>();
+        foreach (var name in names) data.Add(name);
+        return data;
     }
 
     // Goes through the real client, so we test the deserialisation production will use
@@ -41,13 +63,10 @@ public class ContractTests
     [Fact]
     public Task ValidPayloadIsAccepted() => Classify("valid/basic.json");
 
-    [Theory]
-    [InlineData("lowercase-category")]
-    [InlineData("numeric-urgency")]
-    [InlineData("string-boolean")]
-    [InlineData("missing-needs-human")]
-    [InlineData("null-references")]
-    [InlineData("unknown-field")]
+    [Theory, MemberData(nameof(ValidNames))]
+    public Task ValidPayloadsParse(string name) => Classify($"valid/{name}.json");
+
+    [Theory, MemberData(nameof(InvalidNames))]
     public async Task InvalidPayloadIsRejected(string name) =>
         await Assert.ThrowsAsync<JsonException>(() => Classify($"invalid/{name}.json"));
 }

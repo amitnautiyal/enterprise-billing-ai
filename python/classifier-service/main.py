@@ -8,7 +8,7 @@ from typing import Annotated
 from classifier import Classifier, ClientDisconnected, OllamaClassifier
 from errors import add_error_handling
 from fastapi import Depends, FastAPI, Request
-from models import BillingInquiry, InquiryRequest
+from models import ClassifyResponse, InquiryRequest
 from openai import AsyncOpenAI
 from settings import Settings, get_settings
 
@@ -63,12 +63,12 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/classify")
+@app.post("/classify", response_model_exclude_none=True)    # omit model/usage when unknown
 async def classify(
-    body: InquiryRequest,  # the JSON body (was named "request")
-    http_request: Request,  # the raw HTTP request, to see disconnects
+    body: InquiryRequest,
+    http_request: Request,
     classifier: Annotated[Classifier, Depends(get_classifier)],
-) -> BillingInquiry:
+) -> ClassifyResponse:
     # Start both at once: the model call and the watcher
     work = asyncio.create_task(classifier.classify(body.message))
     watcher = asyncio.create_task(watch_disconnect(http_request))

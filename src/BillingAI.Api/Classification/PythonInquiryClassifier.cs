@@ -15,11 +15,12 @@ public sealed class PythonInquiryClassifier(
 
         try
         {
-            var inquiry = await client.ClassifyAsync(message, deadline.Token);
+            var reply = await client.ClassifyAsync(message, deadline.Token);
 
-            // The Python response has no model name or token counts yet, so they stay null.
-            // Adding them later is an "expand" step: .NET accepts them first, then Python sends them
-            return new ClassificationOutcome(inquiry, null, null, null, null);
+            // Model name and token counts as reported by the Python service (null if it sent none).
+            // FinishReason stays null: Python only returns on "stop" and rejects anything else
+            return new ClassificationOutcome(
+                reply.ToInquiry(), reply.Model, null, reply.Usage?.InputTokens, reply.Usage?.OutputTokens);
         }
         catch (Exception ex)
         {

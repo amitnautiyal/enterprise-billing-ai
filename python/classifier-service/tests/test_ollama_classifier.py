@@ -4,9 +4,8 @@ import time
 
 import httpx
 import pytest
-from openai import APIConnectionError, APIStatusError, APITimeoutError, NotFoundError
-
 from classifier import (
+    RESPONSE_FORMAT,
     ModelOutputError,
     OllamaClassifier,
     ProviderMisconfigured,
@@ -14,6 +13,7 @@ from classifier import (
     ProviderTimeout,
     ProviderUnavailable,
 )
+from openai import APIConnectionError, APIStatusError, APITimeoutError, NotFoundError
 from tests.fakes import FakeClient, make_reply
 
 # A made-up request: the SDK's exceptions need one, nothing is sent
@@ -83,3 +83,15 @@ def test_deadline_cancels_the_pending_call():
         classify(client, timeout=0.05)                      # deadline of 50 ms
     assert time.perf_counter() - started < 1                # gave up early
     assert client.cancelled is True                         # and cancelled the call
+
+
+def test_the_model_is_only_asked_for_the_five_classification_fields():
+    # model and usage are measured by the service. The model must never be asked to produce them
+    properties = RESPONSE_FORMAT["json_schema"]["schema"]["properties"]
+    assert set(properties) == {"category", "urgency", "references", "needsHuman", "summary"}
+
+def test_model_output_cannot_carry_service_metadata():
+    # If the model tried to write its own "model" field, the strict contract rejects the whole reply
+    sneaky = json.dumps({**json.loads(GOOD), "model": "gpt-9"})
+    with pytest.raises(ModelOutputError):
+        classify(FakeClient(reply=make_reply(sneaky)))

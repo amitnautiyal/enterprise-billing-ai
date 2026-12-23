@@ -50,6 +50,7 @@ def test_log_line_carries_the_trace_id(client, caplog):
         response = client.post("/classify", json={"message": "Where is INV-1001?"})
     # The summary line written inside the classifier names the same request as the header
     assert f"request={response.headers['X-Request-ID']}" in caplog.text
+    assert response.status_code == 200      # the request really succeeded, not just logged
 
 def test_log_line_has_the_input_length_but_not_the_input(client, caplog):
     app.dependency_overrides[get_classifier] = lambda: classifier_for(

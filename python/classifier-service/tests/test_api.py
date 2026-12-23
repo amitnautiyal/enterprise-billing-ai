@@ -2,9 +2,8 @@ import json
 
 import pytest
 from fastapi.testclient import TestClient  # in-memory test host
-from pydantic import ValidationError
-
 from main import app, get_classifier
+from pydantic import ValidationError
 from settings import get_settings
 from tests.fakes import GOOD_JSON, FakeClient, classifier_for, make_reply
 
@@ -24,7 +23,7 @@ def test_classify_returns_the_contract_fields(client):
     response = client.post("/classify", json={"message": "Where is INV-1001?"})
     assert response.status_code == 200
     assert set(response.json()) == {"category", "urgency", "references",
-                                    "needsHuman", "summary"}
+                                "needsHuman", "summary", "model", "usage"}
 
 
 def test_invalid_request_does_not_echo_input(client):
@@ -48,3 +47,21 @@ def test_invalid_setting_stops_startup(monkeypatch):   # monkeypatch undoes chan
     with pytest.raises(ValidationError), TestClient(app):
         pass                                        # startup should fail before this
     get_settings.cache_clear()
+
+def test_classify_sends_the_model_and_usage_the_provider_reported(client):
+    # The provider's reply says "llama3.2:3b" while the classifier is configured as "test-model"
+    fake = FakeClient(reply=make_reply(GOOD_JSON, model="llama3.2:3b",
+                                       prompt_tokens=191, completion_tokens=39))
+    app.dependency_overrides[get_classifier] = lambda: classifier_for(fake)
+    body = client.post("/classify", json={"message": "Where is INV-1001?"}).json()
+    assert body["model"] == "llama3.2:3b"                      # what answered, not what we asked for
+    assert body["usage"] == {"inputTokens": 191, "outputTokens": 39}
+
+
+def test_classify_omits_usage_when_the_provider_sends_none(client):
+    fake = FakeClient(reply=make_reply(GOOD_JSON, prompt_tokens=None, completion_tokens=None))
+    app.dependency_overrides[get_classifier] = lambda: classifier_for(fake)
+    response = client.post("/classify", json={"message": "Where is INV-1001?"})
+    assert response.status_code == 200
+    assert "usage" not in response.json()                      # absent, never a guessed zero
+    assert response.json()["model"] == "test-model"

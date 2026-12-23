@@ -30,8 +30,10 @@ class FakeClient:
 
 
 # Builds an object shaped like the SDK's response
-def make_reply(content, finish_reason="stop", prompt_tokens=191, completion_tokens=39):
+def make_reply(content, finish_reason="stop", prompt_tokens=191, completion_tokens=39,
+               model="test-model"):
     return SimpleNamespace(
+        model=model,        # the SDK's reply always names the model that answered
         choices=[SimpleNamespace(message=SimpleNamespace(content=content),
                                  finish_reason=finish_reason)],
         usage=SimpleNamespace(prompt_tokens=prompt_tokens,
