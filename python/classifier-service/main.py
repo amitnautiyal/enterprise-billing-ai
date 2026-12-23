@@ -5,7 +5,7 @@ from contextlib import (
 )
 from typing import Annotated
 
-from classifier import Classifier, ClientDisconnected, OllamaClassifier
+from classifier import PROMPT_HASH, Classifier, ClientDisconnected, OllamaClassifier
 from errors import add_error_handling
 from fastapi import Depends, FastAPI, Request
 from models import ClassifyResponse, InquiryRequest
@@ -22,6 +22,7 @@ logger = logging.getLogger(
 async def lifespan(app: FastAPI):
     settings = get_settings()  # an invalid value stops startup
     logger.info("Effective settings: %s", settings.model_dump())
+    logger.info("prompt_hash=%s", PROMPT_HASH)  # logs the fingerprint only, never the prompt text
     # One client for the whole app, so connections are reused (like IHttpClientFactory's aim)
     async with AsyncOpenAI(
         base_url=settings.ollama_base_url,

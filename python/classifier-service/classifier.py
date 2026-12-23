@@ -1,4 +1,5 @@
 import asyncio  # asyncio.timeout gives us one overall deadline
+import hashlib  # move this line to the imports at the top of the file
 import logging
 import time  # for measuring the model call
 from typing import Protocol
@@ -30,6 +31,9 @@ NeedsHuman: true if it needs an account investigation, a money movement, a compl
 False if general information would answer it.
 References: copy invoice or credit note numbers exactly as written. Use an empty list if there are none.
 """.rstrip("\n")  # a C# raw string has no trailing newline. Match it exactly
+
+# encode() turns the text into UTF-8 bytes, hexdigest() gives hex text, [:12] keeps 12 characters
+PROMPT_HASH = hashlib.sha256(INQUIRY_PROMPT.encode("utf-8")).hexdigest()[:12]
 
 # Tells the model server which JSON shape the reply must have
 RESPONSE_FORMAT = {

@@ -14,5 +14,10 @@ public class PromptParityTests
         // ReadAllText keeps any CR characters, so a CRLF file fails here
         var expected = File.ReadAllText(Path.Combine(dir.FullName, "contracts", "prompts", "inquiry-prompt.txt"));
         Assert.Equal(expected, InquiryPromptText.Value);
+
+        // Hash the file's raw bytes independently, so a wrong encoding or length in our code shows up
+        var bytes = File.ReadAllBytes(Path.Combine(dir.FullName, "contracts", "prompts", "inquiry-prompt.txt"));
+        Assert.Equal(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes))[..12],
+                    InquiryPromptText.Hash);
     }
 }

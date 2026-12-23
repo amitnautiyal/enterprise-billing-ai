@@ -78,6 +78,7 @@ builder.Services.AddOpenTelemetry()
 
 var app = builder.Build();
 StartupConfiguration.Log(app.Logger, app.Configuration, app.Environment.EnvironmentName);
+app.Logger.LogInformation("Prompt hash={PromptHash}", InquiryPromptText.Hash);
 app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())

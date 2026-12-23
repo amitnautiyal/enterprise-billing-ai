@@ -15,4 +15,8 @@ public static class InquiryPromptText
         False if general information would answer it.
         References: copy invoice or credit note numbers exactly as written. Use an empty list if there are none.
         """.ReplaceLineEndings("\n");
+
+        // First 12 hex characters of SHA-256 over the UTF-8 bytes: short enough to compare by eye
+        public static readonly string Hash = Convert.ToHexStringLower(
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Value)))[..12];
 }
