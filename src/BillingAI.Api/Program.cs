@@ -50,7 +50,9 @@ builder.Services.AddRateLimiter(o =>
             .CreateLogger("ModelBulkhead")
             .LogWarning("Request rejected: model concurrency limit reached");
 
-        ctx.HttpContext.Response.Headers["Retry-After"] = limits.RetryAfterSeconds.ToString();
+        // Spread callers over 100% to 150% of the configured wait, so rejected requests don't all return together
+        ctx.HttpContext.Response.Headers["Retry-After"] = RetryAfter.Spread(limits.RetryAfterSeconds).ToString();
+
         await Results.Problem(title: "The model service is busy. Retry later.", statusCode: 503)
             .ExecuteAsync(ctx.HttpContext);
     };
@@ -248,6 +250,8 @@ app.MapPost("/api/chat/structured", async (
         app.Logger.Log(d.Level, cause,
             "Classification failed: {Reason}, status {Status}, request={RequestId}",
             d.Reason, d.Status, traceId);
+
+        if (d.Status == 499) return Results.StatusCode(499);     // nobody is listening
 
         if (d.RetryAfterSeconds is { } seconds)
             http.Response.Headers.RetryAfter = RetryAfter.Spread(seconds).ToString();

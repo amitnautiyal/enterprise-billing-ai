@@ -117,6 +117,9 @@ def add_error_handling(app: FastAPI) -> None:
     async def classifier_error(request: Request, exc: ClassifierError):
         # The class name and message are safe by construction (status codes and
         # error type names only). Step 5 reviews logging properly
-        logger.warning("Classifier failed: %s (%s), request %s",
-                       type(exc).__name__, exc, request.state.request_id)
+        # 499 means the caller left, which is normal, so INFO. Everything else stays a WARNING
+        level = logging.INFO if exc.status == 499 else logging.WARNING
+        # logger.log takes the level as its first argument; the rest matches the old warning call
+        logger.log(level, "Classifier failed: %s (%s), request %s",
+                   type(exc).__name__, exc, request.state.request_id)
         return problem(request, exc.status, exc.title, headers=exc.headers)
