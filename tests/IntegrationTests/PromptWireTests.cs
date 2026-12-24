@@ -31,15 +31,18 @@ public class PromptWireTests
 
         var expected = File.ReadAllText(Path.Combine(dir.FullName, "contracts", "prompts", "inquiry-prompt.txt"));
         Assert.Equal(expected, capture.SystemPrompt);
+        Assert.Equal<float?>(0f, capture.Temperature);
     }
 
     private sealed class CapturingChatClient : IChatClient
     {
         public string? SystemPrompt { get; private set; }
+        public float? Temperature { get; private set; }
 
         public Task<ChatResponse> GetResponseAsync(
             IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken ct = default)
         {
+            Temperature = options?.Temperature;
             // The prompt may travel as a system message or as ChatOptions.Instructions
             SystemPrompt = messages.FirstOrDefault(m => m.Role == ChatRole.System)?.Text
                            ?? options?.Instructions;

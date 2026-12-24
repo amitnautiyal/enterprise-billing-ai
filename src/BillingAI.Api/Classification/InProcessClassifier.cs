@@ -28,7 +28,7 @@ internal sealed class InProcessClassifier(IChatClient client, IOptions<AiOptions
         {
             response = await client.GetResponseAsync<BillingInquiry>(
                 messages,
-                new ChatOptions { Temperature = 0, MaxOutputTokens = ai.MaxOutputTokens },
+                new ChatOptions { Temperature = 0f, MaxOutputTokens = ai.MaxOutputTokens },
                 cancellationToken: timeout.Token);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
