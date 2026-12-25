@@ -4,6 +4,9 @@ from contextlib import (
     asynccontextmanager,  # turns a function into a setup/teardown block
 )
 from typing import Annotated
+from urllib.parse import (
+    urlsplit,  # standard library: splits a URL into its parts (add to the imports)
+)
 
 from classifier import PROMPT_HASH, Classifier, ClientDisconnected, OllamaClassifier
 from errors import add_error_handling
@@ -21,7 +24,7 @@ logger = logging.getLogger(
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()  # an invalid value stops startup
-    logger.info("Effective settings: %s", settings.model_dump())
+    logger.info("Effective settings: %s", describe_settings(settings))
     logger.info("prompt_hash=%s", PROMPT_HASH)  # logs the fingerprint only, never the prompt text
     # One client for the whole app, so connections are reused (like IHttpClientFactory's aim)
     async with AsyncOpenAI(
@@ -87,3 +90,11 @@ async def classify(
         # HTTP call to Ollama. Cancelling a finished task does nothing
         work.cancel()
         watcher.cancel()
+
+# Builds the startup line from NAMED fields only; anything not listed here is never logged
+def describe_settings(settings) -> str:
+    url = urlsplit(settings.ollama_base_url)
+    port = url.port or (443 if url.scheme == "https" else 80)   # use the default if the URL has no port
+    # url.hostname excludes any user:password@ part and the path
+    return (f"model={settings.model} timeout_seconds={settings.timeout_seconds} "
+            f"max_output_tokens={settings.max_output_tokens} ollama={url.hostname}:{port}")
