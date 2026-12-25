@@ -28,7 +28,9 @@ public sealed class ExactEnumConverter<T> : JsonConverter<T> where T : struct, E
     public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         if (reader.TokenType == JsonTokenType.String && ByName.TryGetValue(reader.GetString()!, out var value))
+        {
             return value;
+        }
 
         // No value in the message: it came from another system and may end up in a log
         throw new JsonException($"Invalid value for {typeof(T).Name}.");

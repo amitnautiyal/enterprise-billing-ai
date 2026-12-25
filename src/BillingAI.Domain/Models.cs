@@ -1,7 +1,8 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Text.Json.Serialization;
 
 namespace BillingAI.Domain;
+
 public record BillingInquiry(
     [property: Description("What the message is mainly about")] Category Category,
     [property: Description("How urgent the request is")] Urgency Urgency,

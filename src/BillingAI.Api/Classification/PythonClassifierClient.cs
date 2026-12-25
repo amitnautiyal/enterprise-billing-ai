@@ -35,11 +35,13 @@ public sealed class PythonClassifierClient(
             requestId, pythonId, (int)response.StatusCode, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
 
         if (!response.IsSuccessStatusCode)
+        {
             throw new PythonServiceException(response.StatusCode, response.Headers.RetryAfter?.Delta);
+        }
 
         var reply = await response.Content.ReadFromJsonAsync<PythonClassifyResponse>(PythonContractJson.Options, ct)
             ?? throw new InvalidOperationException("The classifier returned a null body.");
-            
+
         reply.Validate();
         return reply;
     }

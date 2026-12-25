@@ -5,8 +5,13 @@ from models import BillingInquiry  # the class under test
 from pydantic import ValidationError  # raised when validation fails
 
 # A valid payload, shared by the tests (a dict is like Dictionary<string, object>)
-GOOD = {"category": "Invoice", "urgency": "Normal", "references": ["INV-1001"],
-        "needsHuman": True, "summary": "Asks about an invoice."}
+GOOD = {
+    "category": "Invoice",
+    "urgency": "Normal",
+    "references": ["INV-1001"],
+    "needsHuman": True,
+    "summary": "Asks about an invoice.",
+}
 
 
 # pytest runs every function whose name starts with test_ (no [Fact] needed)
@@ -21,7 +26,7 @@ def test_valid_payload_round_trips():
 
 
 def test_text_is_not_accepted_as_boolean():
-    bad = GOOD | {"needsHuman": "yes"}    # copy of GOOD with one value replaced
+    bad = GOOD | {"needsHuman": "yes"}  # copy of GOOD with one value replaced
 
     # Like Assert.Throws<ValidationError>: the indented code must raise it
     with pytest.raises(ValidationError) as error:
@@ -30,15 +35,17 @@ def test_text_is_not_accepted_as_boolean():
     # Check it failed for the expected field, not for some other reason
     assert error.value.errors()[0]["loc"] == ("needsHuman",)
 
+
 def test_lowercase_category_is_not_accepted_as_enum():
-    bad = GOOD | {"category": "invoice"}    # copy of GOOD with one value replaced
+    bad = GOOD | {"category": "invoice"}  # copy of GOOD with one value replaced
 
     # Like Assert.Throws<ValidationError>: the indented code must raise it
     with pytest.raises(ValidationError) as error:
         BillingInquiry.model_validate_json(json.dumps(bad))
 
     # Check it failed for the expected field, not for some other reason
-    assert error.value.errors()[0]["loc"] == ("category",)    
+    assert error.value.errors()[0]["loc"] == ("category",)
+
 
 def test_extra_field_is_rejected():
     # Since "extraField" isn't in GOOD, '|' adds it as a new key

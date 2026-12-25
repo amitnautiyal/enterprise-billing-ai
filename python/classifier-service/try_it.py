@@ -11,7 +11,11 @@ CASES = {
     "broken JSON": '{"message": ',
 }
 
-for name, body in CASES.items():   # loop over name and body pairs
-    response = httpx.post(URL, content=body, timeout=70,   # wait longer than the service does
-                         headers={"Content-Type": "application/json"})
+for name, body in CASES.items():  # loop over name and body pairs
+    response = httpx.post(
+        URL,
+        content=body,
+        timeout=70,  # wait longer than the service does
+        headers={"Content-Type": "application/json"},
+    )
     print(f"{name}: {response.status_code}\n  {response.text}")

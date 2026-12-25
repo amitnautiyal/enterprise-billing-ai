@@ -12,13 +12,17 @@ class SettingsWithSecret(Settings):
 
 def test_startup_log_is_allow_listed(monkeypatch, caplog):
     # A second canary: a password hidden inside the provider URL
-    settings = SettingsWithSecret(ollama_base_url="http://user:CANARY-password@127.0.0.1:11434/v1/")
+    settings = SettingsWithSecret(
+        ollama_base_url="http://user:CANARY-password@127.0.0.1:11434/v1/"
+    )
     # monkeypatch swaps main's get_settings for this test only, then restores it
     monkeypatch.setattr(main, "get_settings", lambda: settings)
     caplog.set_level(logging.INFO)
 
-    with TestClient(main.app):   # entering the block runs the startup code (lifespan)
+    with TestClient(main.app):  # entering the block runs the startup code (lifespan)
         pass
 
-    assert "ollama=127.0.0.1:11434" in caplog.text   # positive control: host and port are logged
-    assert "CANARY" not in caplog.text               # neither secret is
+    assert (
+        "ollama=127.0.0.1:11434" in caplog.text
+    )  # positive control: host and port are logged
+    assert "CANARY" not in caplog.text  # neither secret is

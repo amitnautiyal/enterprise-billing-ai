@@ -23,7 +23,10 @@ public class ContractTests
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
             var path = Path.Combine(dir.FullName, "contracts", "billing-inquiry");
-            if (Directory.Exists(path)) return path;
+            if (Directory.Exists(path))
+            {
+                return path;
+            }
         }
         throw new DirectoryNotFoundException("contracts/billing-inquiry");
     }
@@ -46,7 +49,11 @@ public class ContractTests
         Assert.NotEmpty(names);
 
         var data = new TheoryData<string>();
-        foreach (var name in names) data.Add(name);
+        foreach (var name in names)
+        {
+            data.Add(name);
+        }
+
         return data;
     }
 

@@ -12,7 +12,9 @@ public static class TestApp
         factory.WithWebHostBuilder(b =>
         {
             if (config is not null)
+            {
                 b.ConfigureAppConfiguration((_, cfg) => cfg.AddInMemoryCollection(config));
+            }
 
             b.ConfigureTestServices(s =>
             {

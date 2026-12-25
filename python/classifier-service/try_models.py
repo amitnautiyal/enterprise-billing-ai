@@ -4,8 +4,13 @@ from pydantic import ValidationError
 
 from models import BillingInquiry
 
-GOOD = {"category": "Invoice", "urgency": "Normal", "references": ["INV-1001"],
-        "needsHuman": True, "summary": "Asks about an invoice."}
+GOOD = {
+    "category": "Invoice",
+    "urgency": "Normal",
+    "references": ["INV-1001"],
+    "needsHuman": True,
+    "summary": "Asks about an invoice.",
+}
 
 CASES = {
     "A good": GOOD,
@@ -15,7 +20,7 @@ CASES = {
     "E extra field": GOOD | {"confidence": 0.9},
 }
 
-for name, data in CASES.items():          # GOOD | {...} copies and overrides
+for name, data in CASES.items():  # GOOD | {...} copies and overrides
     try:
         result = BillingInquiry.model_validate_json(json.dumps(data))
         print(name, "-> OK", result.model_dump_json())

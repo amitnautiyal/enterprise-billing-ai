@@ -26,7 +26,10 @@ public class PromptWireTests
         // Walk up from the build folder to find the contracts folder
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "contracts")))
+        {
             dir = dir.Parent;
+        }
+
         Assert.NotNull(dir);
 
         var expected = File.ReadAllText(Path.Combine(dir.FullName, "contracts", "prompts", "inquiry-prompt.txt"));

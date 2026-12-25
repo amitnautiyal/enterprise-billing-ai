@@ -50,10 +50,14 @@ internal sealed class InProcessClassifier(IChatClient client, IOptions<AiOptions
 
         // Never act on partial structured output
         if (response.FinishReason == ChatFinishReason.Length)
+        {
             throw Fail(502, "The model's reply was cut off.", LogLevel.Warning, "truncated");
+        }
 
         if (!response.TryGetResult(out var inquiry) || inquiry is null)
+        {
             throw Fail(502, "The model returned an unusable result.", LogLevel.Warning, "schema_mismatch");
+        }
 
         return new ClassificationOutcome(
             inquiry, response.ModelId, response.FinishReason?.Value,

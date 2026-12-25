@@ -46,7 +46,10 @@ public class PythonProviderEndpointTests
         StubHandler stub, Dictionary<string, string?>? settings = null, CancellationToken caller = default)
     {
         var config = new Dictionary<string, string?> { ["Classification:Provider"] = "Python" };
-        foreach (var s in settings ?? []) config[s.Key] = s.Value;
+        foreach (var s in settings ?? [])
+        {
+            config[s.Key] = s.Value;
+        }
 
         await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {

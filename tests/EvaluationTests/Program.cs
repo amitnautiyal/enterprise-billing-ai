@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -96,7 +96,10 @@ foreach (var (promptName, prompt) in new[] { ("v2", v2), ("v3", v3) })
 {
     foreach (var (setName, set) in new[] { ("tuned", tuned), ("held-out", heldOut) })
     {
-        if (set.Length == 0) continue;
+        if (set.Length == 0)
+        {
+            continue;
+        }
 
         var raw = new int[4];
         var guarded = new int[4];
@@ -136,21 +139,37 @@ foreach (var (promptName, prompt) in new[] { ("v2", v2), ("v3", v3) })
             }
 
             var (g, adjustments) = InquiryPolicy.Apply(r, c.Input);
-            if (adjustments.Count > 0) guardChanged++;
+            if (adjustments.Count > 0)
+            {
+                guardChanged++;
+            }
+
             if (!new HashSet<string>(r.References ?? [], StringComparer.OrdinalIgnoreCase)
-                    .SetEquals(g.References)) refsDiffer++;
+                    .SetEquals(g.References))
+            {
+                refsDiffer++;
+            }
 
             var rawScore = Score(r, c);
             var guardedScore = Score(g, c);
             for (var i = 0; i < 4; i++)
             {
-                if (rawScore[i]) raw[i]++;
-                if (guardedScore[i]) guarded[i]++;
+                if (rawScore[i])
+                {
+                    raw[i]++;
+                }
+
+                if (guardedScore[i])
+                {
+                    guarded[i]++;
+                }
             }
 
             if (rawScore.Contains(false) || guardedScore.Contains(false))
+            {
                 Log($"{promptName} {setName} | {Short(c.Input)} | raw {Fmt(r)} | guarded {Fmt(g)} | want " +
                                   $"{c.Category}/{c.Urgency}/{c.NeedsHuman}/[{string.Join(",", c.Refs)}] sec={callTimer.Elapsed.TotalSeconds:F1} out={response.Usage?.OutputTokenCount}");
+            }
 
             Log($"\n{promptName} {setName} {Short(c.Input)}  sec={callTimer.Elapsed.TotalSeconds:F1} out={response.Usage?.OutputTokenCount}");
         }

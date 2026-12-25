@@ -18,7 +18,10 @@ public class StreamEndpointTests : IClassFixture<WebApplicationFactory<Program>>
         await using var body = await response.Content.ReadAsStreamAsync();
         var items = new List<SseItem<string>>();
         await foreach (var item in SseParser.Create(body).EnumerateAsync())
+        {
             items.Add(item);
+        }
+
         return items;
     }
 
@@ -34,7 +37,7 @@ public class StreamEndpointTests : IClassFixture<WebApplicationFactory<Program>>
         }
     }
 
-    static async IAsyncEnumerable<ChatResponseUpdate> FailSilently( [EnumeratorCancellation] CancellationToken ct,params ChatResponseUpdate[] updates)
+    static async IAsyncEnumerable<ChatResponseUpdate> FailSilently([EnumeratorCancellation] CancellationToken ct, params ChatResponseUpdate[] updates)
     {
         foreach (var u in updates)
         {
@@ -98,7 +101,7 @@ public class StreamEndpointTests : IClassFixture<WebApplicationFactory<Program>>
     [Fact]
     public async Task ProviderDownBeforeFirstEvent_Returns503_NotAStream()
     {
-        var fake = new FakeChatClient { OnStream = (_, _, _) => throw new HttpRequestException("down")};
+        var fake = new FakeChatClient { OnStream = (_, _, _) => throw new HttpRequestException("down") };
 
         var response = await _factory.ClientWith(fake).PostAsJsonAsync(
             "/api/chat/stream", new { message = "What is a credit note?" });
@@ -128,7 +131,7 @@ public class StreamEndpointTests : IClassFixture<WebApplicationFactory<Program>>
 
         var error = JsonDocument.Parse(events[^1].Data).RootElement;
         Assert.Equal("The reply was incomplete.", error.GetProperty("title").GetString());
-        Assert.DoesNotContain(events, e=>e.EventType=="done");
+        Assert.DoesNotContain(events, e => e.EventType == "done");
     }
 
     [Fact]
@@ -154,7 +157,7 @@ public class StreamEndpointTests : IClassFixture<WebApplicationFactory<Program>>
 
         var error = JsonDocument.Parse(events[^1].Data).RootElement;
         Assert.Equal("The reply was interrupted.", error.GetProperty("title").GetString());
-        Assert.DoesNotContain(events, e=>e.EventType=="done");
+        Assert.DoesNotContain(events, e => e.EventType == "done");
     }
 
     [Fact]

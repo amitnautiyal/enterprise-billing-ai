@@ -84,7 +84,9 @@ app.Logger.LogInformation("Prompt hash={PromptHash}", InquiryPromptText.Hash);
 app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())
+{
     app.MapOpenApi();
+}
 
 app.MapPost("/api/chat", async (
     ChatApiRequest request,
@@ -107,7 +109,11 @@ app.MapPost("/api/chat", async (
     if (request.ConversationId is not null)
     {
         var existing = store.Get(id);
-        if (existing is null) return Results.NotFound();
+        if (existing is null)
+        {
+            return Results.NotFound();
+        }
+
         history = existing;
     }
 
@@ -182,7 +188,11 @@ app.MapPost("/api/chat/stream", async (
     if (request.ConversationId is not null)
     {
         var existing = store.Get(id);
-        if (existing is null) return Results.NotFound();
+        if (existing is null)
+        {
+            return Results.NotFound();
+        }
+
         history = existing;
     }
 
@@ -199,7 +209,10 @@ app.MapPost("/api/chat/stream", async (
     {
         await stream.DisposeAsync();
 
-        if (ct.IsCancellationRequested) return Results.StatusCode(499);
+        if (ct.IsCancellationRequested)
+        {
+            return Results.StatusCode(499);
+        }
 
         app.Logger.LogError(ex, "Model stream failed before output started. Model {Model}", ai.Model);
 
@@ -251,10 +264,15 @@ app.MapPost("/api/chat/structured", async (
             "Classification failed: {Reason}, status {Status}, request={RequestId}",
             d.Reason, d.Status, traceId);
 
-        if (d.Status == 499) return Results.StatusCode(499);     // nobody is listening
+        if (d.Status == 499)
+        {
+            return Results.StatusCode(499);     // nobody is listening
+        }
 
         if (d.RetryAfterSeconds is { } seconds)
+        {
             http.Response.Headers.RetryAfter = RetryAfter.Spread(seconds).ToString();
+        }
 
         return Results.Problem(title: d.Title, statusCode: d.Status,
             extensions: new Dictionary<string, object?> { ["traceId"] = traceId });
@@ -312,7 +330,9 @@ static async IAsyncEnumerable<SseItem<object>> StreamReply(
 
             // Some providers end the stream quietly when the token is cancelled
             if (!hasNext && !updates.Any(u => u.FinishReason is not null))
+            {
                 timeout.Token.ThrowIfCancellationRequested();
+            }
         }
         // Before the first event, let the endpoint map the exception to a status
         catch (Exception ex) when (sentAny && !ct.IsCancellationRequested)
@@ -330,7 +350,10 @@ static async IAsyncEnumerable<SseItem<object>> StreamReply(
             yield break;
         }
 
-        if (!hasNext) break;
+        if (!hasNext)
+        {
+            break;
+        }
 
         var update = source.Current;
         updates.Add(update);

@@ -22,13 +22,17 @@ public sealed class PythonClassifierOptions : IValidatableObject
     public IEnumerable<ValidationResult> Validate(ValidationContext context)
     {
         if (EndpointTimeoutSeconds <= ExpectedPythonTimeoutSeconds)
+        {
             yield return new(
                 "EndpointTimeoutSeconds must be greater than ExpectedPythonTimeoutSeconds.",
                 [nameof(EndpointTimeoutSeconds)]);
+        }
 
         if (HttpClientTimeoutSeconds <= EndpointTimeoutSeconds)
+        {
             yield return new(
                 "HttpClientTimeoutSeconds must be greater than EndpointTimeoutSeconds.",
                 [nameof(HttpClientTimeoutSeconds)]);
+        }
     }
 }

@@ -25,7 +25,9 @@ logger = logging.getLogger(
 async def lifespan(app: FastAPI):
     settings = get_settings()  # an invalid value stops startup
     logger.info("Effective settings: %s", describe_settings(settings))
-    logger.info("prompt_hash=%s", PROMPT_HASH)  # logs the fingerprint only, never the prompt text
+    logger.info(
+        "prompt_hash=%s", PROMPT_HASH
+    )  # logs the fingerprint only, never the prompt text
     # One client for the whole app, so connections are reused (like IHttpClientFactory's aim)
     async with AsyncOpenAI(
         base_url=settings.ollama_base_url,
@@ -67,7 +69,9 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/classify", response_model_exclude_none=True)    # omit model/usage when unknown
+@app.post(
+    "/classify", response_model_exclude_none=True
+)  # omit model/usage when unknown
 async def classify(
     body: InquiryRequest,
     http_request: Request,
@@ -91,10 +95,15 @@ async def classify(
         work.cancel()
         watcher.cancel()
 
+
 # Builds the startup line from NAMED fields only; anything not listed here is never logged
 def describe_settings(settings) -> str:
     url = urlsplit(settings.ollama_base_url)
-    port = url.port or (443 if url.scheme == "https" else 80)   # use the default if the URL has no port
+    port = url.port or (
+        443 if url.scheme == "https" else 80
+    )  # use the default if the URL has no port
     # url.hostname excludes any user:password@ part and the path
-    return (f"model={settings.model} timeout_seconds={settings.timeout_seconds} "
-            f"max_output_tokens={settings.max_output_tokens} ollama={url.hostname}:{port}")
+    return (
+        f"model={settings.model} timeout_seconds={settings.timeout_seconds} "
+        f"max_output_tokens={settings.max_output_tokens} ollama={url.hostname}:{port}"
+    )

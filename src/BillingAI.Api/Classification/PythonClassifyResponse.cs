@@ -21,7 +21,9 @@ public sealed record PythonClassifyResponse(
     {
         // The serializer checks types, not ranges. A negative count would corrupt cost accounting later
         if (Usage is { InputTokens: < 0 } or { OutputTokens: < 0 })
+        {
             throw new JsonException("The classifier returned invalid usage.");   // never echo the value
+        }
     }
 }
 
