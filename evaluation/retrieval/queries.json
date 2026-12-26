@@ -1,0 +1,20 @@
+[
+  { "id": "Q01", "category": "direct", "text": "How do I download my invoice?", "relevant": ["D11"], "traps": [] },
+  { "id": "Q02", "category": "paraphrase", "text": "Money left my account two times for one bill. Will I get it back?", "relevant": ["D07"], "traps": [] },
+  { "id": "Q03", "category": "paraphrase", "text": "Where can I change which card you charge?", "relevant": ["D13"], "traps": [] },
+  { "id": "Q04", "category": "paraphrase", "text": "What happens if my card gets declined?", "relevant": ["D15"], "traps": [] },
+  { "id": "Q05", "category": "identifier", "text": "Was I charged twice for invoice INV-1001?", "relevant": ["D05"], "traps": ["D06"] },
+  { "id": "Q06", "category": "identifier", "text": "Was I charged twice for invoice INV-1002?", "relevant": ["D06"], "traps": ["D05"] },
+  { "id": "Q07", "category": "identifier", "text": "When did I pay INV-1002?", "relevant": ["D02", "D06"], "traps": ["D01", "D05"] },
+  { "id": "Q08", "category": "identifier", "text": "Show me the details of invoice INV-1001", "relevant": ["D01", "D05"], "traps": ["D02", "D06"] },
+  { "id": "Q09", "category": "negation", "text": "Which invoice has not been paid?", "relevant": ["D04"], "traps": ["D03"] },
+  { "id": "Q10", "category": "negation", "text": "Which charges can't be refunded?", "relevant": ["D08"], "traps": ["D07"] },
+  { "id": "Q11", "category": "negation", "text": "I don't want to be charged automatically", "relevant": ["D14"], "traps": [] },
+  { "id": "Q12", "category": "negation", "text": "Which adjustment does not send money back to my bank?", "relevant": ["D10"], "traps": ["D07"] },
+  { "id": "Q13", "category": "multi", "text": "Can I do anything about a late fee?", "relevant": ["D08", "D09"], "traps": [] },
+  { "id": "Q14", "category": "no-answer", "text": "Do you accept cryptocurrency?", "relevant": [], "traps": [] },
+  { "id": "Q15", "category": "paraphrase", "text": "How do I use the credit note issued to me?", "relevant": ["D10"], "traps": [] },
+  { "id": "Q16", "category": "identifier", "text": "What was the invoice amount for INV-1003?", "relevant": ["D03"], "traps": ["D04"] },
+  { "id": "Q17", "category": "negation", "text": "Can't I change billing address for my current invoice?", "relevant": ["D16"], "traps": [] },
+  { "id": "Q18", "category": "no-answer", "text": "In which countries do you operate?", "relevant": [], "traps": [] }
+]

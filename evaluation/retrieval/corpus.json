@@ -1,0 +1,20 @@
+[
+  { "id": "D01", "text": "Invoice INV-1001 for 4,500 rupees was issued on 1 November 2026 and paid by card on 5 November." },
+  { "id": "D02", "text": "Invoice INV-1002 for 4,500 rupees was issued on 1 December 2026 and paid by card on 5 December." },
+  { "id": "D03", "text": "Invoice INV-1003 for 2,000 rupees has been paid by bank transfer." },
+  { "id": "D04", "text": "Invoice INV-1004 for 2,000 rupees has not been paid and is past its due date." },
+  { "id": "D05", "text": "Payment record for INV-1001: the card was charged twice on 5 November and one charge is marked for reversal." },
+  { "id": "D06", "text": "Payment record for INV-1002: the card was charged once on 5 December and no duplicate was found." },
+  { "id": "D07", "text": "If the same invoice is paid twice, the extra amount is returned to the original payment method within 5 to 7 working days." },
+  { "id": "D08", "text": "Late payment fees are not refunded once they have been paid." },
+  { "id": "D09", "text": "A late payment fee can be waived once a year if you contact support within 7 days of the charge." },
+  { "id": "D10", "text": "A credit note reduces the amount you owe on a future invoice and does not return money to your bank." },
+  { "id": "D11", "text": "You can download invoices as PDF files from Billing, then Invoice history." },
+  { "id": "D12", "text": "A payment receipt is emailed to you automatically after each successful payment." },
+  { "id": "D13", "text": "You can update your saved card from Billing, then Payment methods." },
+  { "id": "D14", "text": "Automatic payment can be turned off, after which you must pay each invoice by its due date." },
+  { "id": "D15", "text": "A failed payment is retried three times over seven days." },
+  { "id": "D16", "text": "Changes to your billing address or tax number apply to future invoices only." },
+  { "id": "D17", "text": "A dispute about an invoice amount must be raised within 60 days of the invoice date." },
+  { "id": "D18", "text": "Support is available Monday to Friday, 9 am to 6 pm India time." }
+]
