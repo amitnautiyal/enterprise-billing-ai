@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.AI;
 using OllamaSharp;
+using BillingAI.AI;
 
 var model = args.Length > 0 ? args[0] : "embeddinggemma";
 var usePrefix = args.Length > 1 && args[1] == "prefix";
