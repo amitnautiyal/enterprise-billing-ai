@@ -1,0 +1,34 @@
+﻿C:\Amit\Study\AI\Transition\Code\enterprise-billing-ai\tests\RetrievalEvaluation\RetrievalEvaluation.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.15 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+C:\Amit\Study\AI\Transition\Code\enterprise-billing-ai\src\BillingAI.Infrastructure\BillingAI.Infrastructure.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.15 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg [C:\Amit\Study\AI\Transition\Code\enterprise-billing-ai\tests\RetrievalEvaluation\RetrievalEvaluation.csproj]
+C:\Amit\Study\AI\Transition\Code\enterprise-billing-ai\tests\RetrievalEvaluation\RetrievalEvaluation.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.15 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+C:\Amit\Study\AI\Transition\Code\enterprise-billing-ai\src\BillingAI.Infrastructure\BillingAI.Infrastructure.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.15 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+In memory, all         n=16  R@1 0.84  R@3 0.97  R@5 1.00  MRR 0.97  traps 1/8
+In memory, identifier  n= 5  R@1 0.60  R@3 0.90  R@5 1.00  MRR 0.90  traps 1/5
+SQL exact, all         n=16  R@1 0.84  R@3 0.97  R@5 1.00  MRR 0.97  traps 1/8
+SQL exact, identifier  n= 5  R@1 0.60  R@3 0.90  R@5 1.00  MRR 0.90  traps 1/5
+Largest score difference: 1.19E-007
+Queries with a different order: none
+Average SQL search: 4.0 ms
+
+--- Filter comparison ---
+no filter, all         n=16  R@1 0.84  R@3 0.97  R@5 1.00  MRR 0.97  traps 1/8
+no filter, identifier  n= 5  R@1 0.60  R@3 0.90  R@5 1.00  MRR 0.90  traps 1/5
+strict, all            n=16  R@1 0.91  R@3 1.00  R@5 1.00  MRR 1.00  traps 0/8
+strict, identifier     n= 5  R@1 0.80  R@3 1.00  R@5 1.00  MRR 1.00  traps 0/5
+with general, all      n=16  R@1 0.91  R@3 1.00  R@5 1.00  MRR 1.00  traps 0/8
+with general, identifier n= 5  R@1 0.80  R@3 1.00  R@5 1.00  MRR 1.00  traps 0/5
+
+Was I charged twice for invoice INV-9999?  [NotFound]
+  no filter     D05 0.663  D06 0.599  D07 0.562
+  strict        (nothing)
+  with general  D07 0.562  D17 0.362  D11 0.331
+
+Was I charged twice for invoice 1002?  [NoReference]
+  no filter     D05 0.655  D06 0.647  D07 0.547
+  strict        D05 0.655  D06 0.647  D07 0.547
+  with general  D05 0.655  D06 0.647  D07 0.547
+
+I was charged twice for INV-1002. Will I get the money back?  [Matched]
+  no filter     D05 0.691  D06 0.623  D07 0.556
+  strict        D06 0.623  D02 0.413
+  with general  D06 0.623  D07 0.556  D02 0.413

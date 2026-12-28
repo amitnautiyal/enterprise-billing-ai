@@ -1,0 +1,25 @@
+name: billing-ai
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server@sha256:8b39805405ae65bd6342cc9e848ee8fe33f7af819b85899654610c368ebfb901   # we pin the exact CU once we know it
+    container_name: billing-sql
+    hostname: billing-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?set it in infrastructure/docker/.env}
+      MSSQL_MEMORY_LIMIT_MB: "3072"    # leaves RAM for Windows and Ollama
+    ports:
+      - "127.0.0.1:1433:1433"          # reachable from this laptop only
+    volumes:
+      - sqldata:/var/opt/mssql         # data survives container removal
+    healthcheck:
+      # $$ passes a literal $ to the container; -C trusts its self-signed certificate
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  sqldata:

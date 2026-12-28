@@ -3,9 +3,12 @@
     <Project Path="src/BillingAI.AI/BillingAI.AI.csproj" />
     <Project Path="src/BillingAI.Api/BillingAI.Api.csproj" />
     <Project Path="src/BillingAI.Domain/BillingAI.Domain.csproj" />
+    <Project Path="src/BillingAI.Infrastructure/BillingAI.Infrastructure.csproj" />
+    <Project Path="src/DocumentIngestion/DocumentIngestion.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/EvaluationTests/EvaluationTests.csproj" />
+    <Project Path="tests/RetrievalEvaluation/RetrievalEvaluation.csproj" />
   </Folder>
   <Folder Name="/tests/IntegrationTests/">
     <Project Path="tests/IntegrationTests/BillingAI.IntegrationTests.csproj" />

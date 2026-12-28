@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 
 namespace BillingAI.Domain;
 
@@ -8,8 +7,7 @@ public static class InquiryPolicy
     {
         var adjustments = new List<string>();
 
-        var refs = Regex.Matches(input, @"\b(?:INV|CN)-\d+\b", RegexOptions.IgnoreCase)
-            .Select(x => x.Value.ToUpperInvariant()).Distinct().ToList();
+        var refs = BillingReferences.Extract(input);
 
         if (!new HashSet<string>(m.References ?? [], StringComparer.OrdinalIgnoreCase).SetEquals(refs))
         {
