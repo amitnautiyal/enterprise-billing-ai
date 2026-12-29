@@ -40,7 +40,7 @@ jobs:
         run: docker compose -f infrastructure/docker/compose.yaml up -d --wait --wait-timeout 180
 
       - name: Run .NET tests
-        run: dotnet test BillingAI.slnx --configuration Release --no-build --verbosity minimal
+        run: dotnet test BillingAI.slnx --configuration Release --no-build --logger "console;verbosity=detailed"
 
       - name: Stop SQL Server
         if: always()
