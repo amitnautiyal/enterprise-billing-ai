@@ -1,4 +1,6 @@
+using BillingAI.AI;
 using BillingAI.Api.Classification;
+using BillingAI.Api.Search;
 
 namespace BillingAI.Api;
 
@@ -25,6 +27,16 @@ internal static class StartupConfiguration
             HostOnly(python.BaseUrl),
             python.ExpectedPythonTimeoutSeconds, python.EndpointTimeoutSeconds, python.HttpClientTimeoutSeconds,
             python.DefaultRetryAfterSeconds);
+
+            var search = config.GetSection("Search").Get<SearchOptions>() ?? new SearchOptions();
+
+            // Says whether a connection string exists, never what it is
+            logger.LogInformation(
+                "Search configuration: timeout_s={TimeoutSeconds} limiter_permits={Permits} limiter_queue={Queue} " +
+                "limiter_retry_after_s={RetryAfter} embedding_model={EmbeddingModel} store_configured={StoreConfigured}",
+                search.TimeoutSeconds, search.MaxConcurrentCalls, search.MaxQueuedCalls, search.RetryAfterSeconds,
+                EmbeddingProfile.Gemma.ModelName,
+                !string.IsNullOrWhiteSpace(config.GetConnectionString("BillingAI")));
     }
 
     // Host and port only. A URL can carry credentials in its user-info part (http://user:pass@host)

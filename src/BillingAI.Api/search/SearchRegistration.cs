@@ -34,7 +34,8 @@ internal static class SearchRegistration
 
         services.AddEmbeddingGenerator<string, Embedding<float>>(sp => new OllamaApiClient(
             new Uri(sp.GetRequiredService<IOptions<AiOptions>>().Value.Endpoint),
-            EmbeddingProfile.Gemma.ModelName));
+            EmbeddingProfile.Gemma.ModelName)).UseOpenTelemetry(sourceName: SearchService.TelemetrySource,
+            configure: g => g.EnableSensitiveData = false);
 
         services.AddSingleton<IRetrievalStore>(sp => new SqlRetrievalStore(
             sp.GetRequiredService<IConfiguration>().GetConnectionString("BillingAI")

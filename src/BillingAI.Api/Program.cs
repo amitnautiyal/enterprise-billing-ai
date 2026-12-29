@@ -86,11 +86,11 @@ builder.Services.AddChatClient(sp =>
 builder.Services.AddOpenTelemetry()
     .ConfigureResource(r => r.AddService("BillingAI.Api"))
     .WithTracing(t => t
-        .AddSource(AiSource)
+        .AddSource(AiSource, SearchService.TelemetrySource)
         .AddAspNetCoreInstrumentation()
         .AddConsoleExporter())
     .WithMetrics(m => m
-        .AddMeter(AiSource)
+        .AddMeter(AiSource, SearchService.TelemetrySource)
         //.AddConsoleExporter()
         );
 
