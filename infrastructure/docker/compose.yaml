@@ -2,7 +2,7 @@ name: billing-ai
 
 services:
   sqlserver:
-    image: mcr.microsoft.com/mssql/server@sha256:8b39805405ae65bd6342cc9e848ee8fe33f7af819b85899654610c368ebfb901   # we pin the exact CU once we know it
+    image: mcr.microsoft.com/mssql/server@sha256:8b39805405ae65bd6342cc9e848ee8fe33f7af819b85899654610c368ebfb901   # 2025 CU11
     container_name: billing-sql
     hostname: billing-sql
     environment:

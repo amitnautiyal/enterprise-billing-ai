@@ -1,14 +1,10 @@
-﻿C:\Amit\Study\AI\Transition\Code\enterprise-billing-ai\tests\RetrievalEvaluation\RetrievalEvaluation.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.15 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
-C:\Amit\Study\AI\Transition\Code\enterprise-billing-ai\src\BillingAI.Infrastructure\BillingAI.Infrastructure.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.15 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg [C:\Amit\Study\AI\Transition\Code\enterprise-billing-ai\tests\RetrievalEvaluation\RetrievalEvaluation.csproj]
-C:\Amit\Study\AI\Transition\Code\enterprise-billing-ai\tests\RetrievalEvaluation\RetrievalEvaluation.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.15 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
-C:\Amit\Study\AI\Transition\Code\enterprise-billing-ai\src\BillingAI.Infrastructure\BillingAI.Infrastructure.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.15 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
-In memory, all         n=16  R@1 0.84  R@3 0.97  R@5 1.00  MRR 0.97  traps 1/8
+﻿In memory, all         n=16  R@1 0.84  R@3 0.97  R@5 1.00  MRR 0.97  traps 1/8
 In memory, identifier  n= 5  R@1 0.60  R@3 0.90  R@5 1.00  MRR 0.90  traps 1/5
 SQL exact, all         n=16  R@1 0.84  R@3 0.97  R@5 1.00  MRR 0.97  traps 1/8
 SQL exact, identifier  n= 5  R@1 0.60  R@3 0.90  R@5 1.00  MRR 0.90  traps 1/5
 Largest score difference: 1.19E-007
 Queries with a different order: none
-Average SQL search: 4.0 ms
+Average SQL search: 4.5 ms
 
 --- Filter comparison ---
 no filter, all         n=16  R@1 0.84  R@3 0.97  R@5 1.00  MRR 0.97  traps 1/8
