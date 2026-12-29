@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace BillingAI.Domain;
 
+[JsonConverter(typeof(JsonStringEnumConverter<ReferenceOutcome>))]
 public enum ReferenceOutcome { NoReference, Matched, PartlyMatched, NotFound }
 
 public static class ReferenceMatch

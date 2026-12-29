@@ -20,6 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BillingAI.Domain\BillingAI.Domain.csproj" />
+    <ProjectReference Include="..\BillingAI.Infrastructure\BillingAI.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

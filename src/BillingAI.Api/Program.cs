@@ -18,6 +18,7 @@ using OllamaSharp;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using BillingAI.Api.Search;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +26,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddSingleton<ConversationStore>();
 builder.Services.AddPythonClassifier();
 builder.Services.AddInquiryClassifier();
+builder.Services.AddSearch();
 
 builder.Services.AddOptions<AiOptions>()
     .BindConfiguration("Ai")
@@ -285,6 +287,7 @@ app.MapPost("/api/chat/structured", async (
         outcome.InputTokens, outcome.OutputTokens));
 }).RequireRateLimiting("model");
 
+app.MapSearch();
 
 static async IAsyncEnumerable<SseItem<object>> StreamReply(
     IChatClient client, ConversationStore store, AiOptions ai, Guid id,
