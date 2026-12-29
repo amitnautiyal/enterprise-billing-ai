@@ -34,6 +34,7 @@ builder.Services.AddOptions<AiOptions>()
     .ValidateOnStart();
 
 var limits = builder.Configuration.GetSection("Ai").Get<AiOptions>() ?? new AiOptions();
+var searchLimits = builder.Configuration.GetSection("Search").Get<SearchOptions>() ?? new SearchOptions();
 
 builder.Services.AddRateLimiter(o =>
 {
@@ -46,16 +47,29 @@ builder.Services.AddRateLimiter(o =>
         c.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
     });
 
+    o.AddConcurrencyLimiter(SearchRegistration.Limiter, c =>
+    {
+        c.PermitLimit = searchLimits.MaxConcurrentCalls;
+        c.QueueLimit = searchLimits.MaxQueuedCalls;
+        c.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+    });    
+
     o.OnRejected = async (ctx, ct) =>
     {
+        // One handler serves both pools, so ask which policy the endpoint uses
+        var isSearch = ctx.HttpContext.GetEndpoint()?.Metadata
+            .GetMetadata<EnableRateLimitingAttribute>()?.PolicyName == SearchRegistration.Limiter;
+
         ctx.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
-            .CreateLogger("ModelBulkhead")
-            .LogWarning("Request rejected: model concurrency limit reached");
+            .CreateLogger(isSearch ? "SearchBulkhead" : "ModelBulkhead")
+            .LogWarning("Request rejected: concurrency limit reached");
 
-        // Spread callers over 100% to 150% of the configured wait, so rejected requests don't all return together
-        ctx.HttpContext.Response.Headers["Retry-After"] = RetryAfter.Spread(limits.RetryAfterSeconds).ToString();
+        ctx.HttpContext.Response.Headers["Retry-After"] = RetryAfter.Spread(
+            isSearch ? searchLimits.RetryAfterSeconds : limits.RetryAfterSeconds).ToString();
 
-        await Results.Problem(title: "The model service is busy. Retry later.", statusCode: 503)
+        await Results.Problem(
+                title: isSearch ? "Search is busy. Retry later." : "The model service is busy. Retry later.",
+                statusCode: 503)
             .ExecuteAsync(ctx.HttpContext);
     };
 });
