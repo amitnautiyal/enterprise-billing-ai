@@ -8,9 +8,9 @@ using System.Text.Json;
 namespace BillingAI.Infrastructure;
 
 public sealed record NewEmbedding(byte[] SourceHash, ReadOnlyMemory<float> Vector);
-public sealed record SearchHit(string DocumentId, double Distance);
+public sealed record SearchHit(string DocumentId, double Distance, string Content);
 
-public sealed class SqlRetrievalStore(string connectionString)
+public sealed class SqlRetrievalStore(string connectionString) : IRetrievalStore
 {
     public async Task<int> GetOrCreateProfileAsync(EmbeddingProfile profile, CancellationToken ct = default)
     {
@@ -32,6 +32,21 @@ public sealed class SqlRetrievalStore(string connectionString)
         command.Parameters.Add("@Query", SqlDbType.NVarChar, 200).Value = profile.QueryTemplate;
 
         return (int)(await command.ExecuteScalarAsync(ct))!;
+    }
+
+    // Null means nothing has been ingested for this model and these prefixes
+    public async Task<int?> FindProfileIdAsync(EmbeddingProfile profile, CancellationToken ct = default)
+    {
+        await using var connection = await OpenAsync(ct);
+        await using var command = new SqlCommand("""
+            SELECT ProfileId FROM dbo.EmbeddingProfile
+            WHERE ModelName = @Model AND DocumentTemplate = @Doc AND QueryTemplate = @Query;
+            """, connection);
+        command.Parameters.Add("@Model", SqlDbType.NVarChar, 100).Value = profile.ModelName;
+        command.Parameters.Add("@Doc", SqlDbType.NVarChar, 200).Value = profile.DocumentTemplate;
+        command.Parameters.Add("@Query", SqlDbType.NVarChar, 200).Value = profile.QueryTemplate;
+
+        return await command.ExecuteScalarAsync(ct) as int?;
     }
 
     // Document ID -> hash of the text behind its stored vector, for one profile
@@ -134,8 +149,11 @@ public sealed class SqlRetrievalStore(string connectionString)
         }
 
         var sql = $"""
-            SELECT TOP (@Top) e.DocumentId, VECTOR_DISTANCE('cosine', e.Embedding, @Query) AS Distance
+            SELECT TOP (@Top) e.DocumentId,
+                   VECTOR_DISTANCE('cosine', e.Embedding, @Query) AS Distance,
+                   d.Content
             FROM dbo.DocumentEmbedding AS e
+            JOIN dbo.Document AS d ON d.DocumentId = e.DocumentId
             WHERE e.ProfileId = @ProfileId
             {filter}
             ORDER BY Distance, e.DocumentId;
@@ -152,20 +170,23 @@ public sealed class SqlRetrievalStore(string connectionString)
         var hits = new List<SearchHit>();
         await using var reader = await command.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct))
-            hits.Add(new SearchHit(reader.GetString(0), Convert.ToDouble(reader.GetValue(1))));
-
+            hits.Add(new SearchHit(reader.GetString(0), Convert.ToDouble(reader.GetValue(1)), reader.GetString(2)));
         return hits;
     }
 
-    // Which of these references exist at all?
-    public async Task<List<string>> FindKnownReferencesAsync(IReadOnlyList<string> references,
+    // Which of these references appear in a document that this profile can actually return?
+    public async Task<List<string>> FindKnownReferencesAsync(int profileId, IReadOnlyList<string> references,
         CancellationToken ct = default)
     {
         await using var connection = await OpenAsync(ct);
         await using var command = new SqlCommand("""
-            SELECT DISTINCT Reference FROM dbo.DocumentReference
-            WHERE Reference IN (SELECT Reference FROM OPENJSON(@References) WITH (Reference varchar(100) '$'));
+            SELECT DISTINCT r.Reference
+            FROM dbo.DocumentReference AS r
+            WHERE r.Reference IN (SELECT Reference FROM OPENJSON(@References) WITH (Reference varchar(100) '$'))
+              AND EXISTS (SELECT 1 FROM dbo.DocumentEmbedding AS e
+                          WHERE e.ProfileId = @ProfileId AND e.DocumentId = r.DocumentId);
             """, connection);
+        command.Parameters.Add("@ProfileId", SqlDbType.Int).Value = profileId;
         command.Parameters.Add("@References", SqlDbType.NVarChar, -1).Value = JsonSerializer.Serialize(references);
 
         var known = new List<string>();

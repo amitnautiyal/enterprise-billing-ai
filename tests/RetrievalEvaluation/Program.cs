@@ -95,7 +95,7 @@ var probeVectors = await generator.GenerateAsync(probes.Select(profile.FormatQue
 for (var i = 0; i < probes.Length; i++)
 {
     var references = BillingReferences.Extract(probes[i]);
-    var known = await store.FindKnownReferencesAsync(references);
+    var known = await store.FindKnownReferencesAsync(profileId, references);
     Console.WriteLine($"\n{probes[i]}  [{ReferenceMatch.Classify(references, known)}]");
 
     foreach (var mode in modes)
