@@ -22,5 +22,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\BillingAI.Api\BillingAI.Api.csproj" />
   </ItemGroup>
-
+    
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BillingAI.Infrastructure\BillingAI.Infrastructure.csproj" />
+    <!-- Copy the real schema script next to the test binaries, so there is only one schema -->
+    <None Include="..\..\infrastructure\docker\database\001-retrieval-schema.sql"
+          Link="001-retrieval-schema.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
