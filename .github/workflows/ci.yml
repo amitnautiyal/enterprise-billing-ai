@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dotnet:
+    name: .NET build and tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore BillingAI.slnx
+
+      - name: Build
+        run: dotnet build BillingAI.slnx --configuration Release --no-restore
+
+      - name: Configure SQL Server test credentials
+        shell: bash
+        run: |
+          password="$(openssl rand -hex 16)Aa1!"
+          echo "::add-mask::$password"
+          {
+            echo "MSSQL_SA_PASSWORD=$password"
+            echo "ConnectionStrings__BillingAI=Server=127.0.0.1,1433;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Initial Catalog=master"
+          } >> "$GITHUB_ENV"
+
+      - name: Start SQL Server
+        run: docker compose -f infrastructure/docker/compose.yaml up -d --wait --wait-timeout 180
+
+      - name: Run .NET tests
+        run: dotnet test BillingAI.slnx --configuration Release --no-build --verbosity minimal
+
+      - name: Stop SQL Server
+        if: always()
+        run: |
+          MSSQL_SA_PASSWORD="${MSSQL_SA_PASSWORD:-ci-cleanup-password}" \
+            docker compose -f infrastructure/docker/compose.yaml down --volumes --remove-orphans
+
+  python:
+    name: Python tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python/classifier-service
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Run Python tests
+        run: uv run pytest
