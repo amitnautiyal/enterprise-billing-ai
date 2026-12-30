@@ -33,8 +33,8 @@ Index probe (200 rows): no version in `build_parameters`, and an insert failed w
 ## When to revisit
 - **Re-measure:** candidates after filtering approach 50,000, or vector query p95 exceeds 200 ms.
 - **Use a SQL index:** only when exact search misses that budget, the index format supports writes and filtering during search, it is GA for our platform, and measured recall@10 is at least 0.95.
-Why these numbers: 200 ms leaves headroom over the measured 131 ms p95 and is small beside model response time. Recall@10 of 0.95 allows one missed exact neighbour in twenty on average. Both are starting budgets, to be checked against answer quality once RAG exists.
 - **Move to Azure AI Search:** when retrieval needs hybrid search or semantic ranking that measurably improves quality, or search must scale separately from the database. Week 5 evaluates this.
+- **Why these numbers**: 200 ms leaves headroom over the measured 131 ms p95 and is small beside model response time. Recall@10 of 0.95 allows one missed exact neighbour in twenty on average. Both are starting budgets, to be checked against answer quality once RAG exists.
 
 ## Consequences
 - Keep vectors behind `IRetrievalStore`, so another store can replace the query side.
