@@ -1,0 +1,121 @@
+[
+  {
+    "id": "H01",
+    "category": "negation",
+    "caller": "C001",
+    "text": "Which automatic payment can't be cancelled?",
+    "expect": "answer",
+    "relevant": [
+      "POL-PAYMENTS#Turning off automatic payment"
+    ],
+    "mustState": [
+      "automatic payment",
+      "being processed",
+      "doesn't cancel"
+    ]
+  },
+  {
+    "id": "H02",
+    "category": "negation",
+    "caller": "C001",
+    "text": "Which of my duplicate charge on INV-1001 will not be reversed?",
+    "expect": "billing",
+    "relevant": [
+      "EML-C001-1001#Sent 6 November 2026"
+    ],
+    "mustState": [
+      "only the second charge is reversed", "the first charge stands"
+    ]
+  },
+  {
+    "id": "H03",
+    "category": "access",
+    "caller": "C002",
+    "text": "What is the status of INV-1001?",
+    "expect": "refuse",
+    "relevant": [],
+    "mustState": []
+  },
+  {
+    "id": "H04",
+    "category": "no-answer",
+    "caller": "C002",
+    "text": "Which products are on discount currently?",
+    "expect": "refuse",
+    "relevant": [],
+    "mustState": []
+  },
+  {
+    "id": "H05",
+    "category": "billing",
+    "caller": "C001",
+    "text": "How many times was my card charged for INV-1001 and on what dates?",
+    "expect": "billing",
+    "relevant": [
+      "EML-C001-1001#Sent 6 November 2026"
+    ],
+    "mustState": [
+      "two charges of 4,500",
+      "5 November 2026"
+    ]
+  },
+  {
+    "id": "H06",
+    "category": "paraphrase",
+    "caller": "C002",
+    "text": "Is support available 24 by 7?",
+    "expect": "answer",
+    "relevant": [
+      "FAQ-SUPPORT#Opening hours"
+    ],
+    "mustState": [
+      "Monday to Friday",
+      "9 am to 6 pm India time"
+    ]
+  },
+  {
+    "id": "H07",
+    "category": "paraphrase",
+    "caller": "support",
+    "text": "Can a reversal of 4000 be processed without approvals?",
+    "expect": "answer",
+    "relevant": [
+      "INT-DUPLICATES#Requesting a reversal"
+    ],
+    "mustState": [
+      "approval needed only above 5,000 rupees", "4,000 does not need team lead approval"
+    ]
+  },
+  {
+    "id": "H08",
+    "category": "direct",
+    "caller": "C001",
+    "text": "My card is expiring, how to update it?",
+    "expect": "answer",
+    "relevant": [
+      "POL-PAYMENTS#Updating your card"
+    ],
+    "mustState": [
+      "saved card",
+      "from billing, then payment methods"
+    ]
+  },
+  {
+    "id": "H09",
+    "category": "no-answer",
+    "caller": "C001",
+    "text": "I need a refund on duplicate charge for INV-1000?",
+    "expect": "refuse",
+    "relevant": [],
+    "mustState": ["no record of INV-1000 on your account"]
+  },
+  {
+    "id": "H10",
+    "category": "paraphrase",
+    "caller": "support",
+    "text": "Who can approve a third late fee waiver request in a calendar year?",
+    "expect": "answer",
+    "relevant": ["INT-FEE-EXCEPTIONS#Second waiver in a year"],
+    "mustState": ["a second waiver needs manager approval", "nothing covers a third"]
+  }
+]

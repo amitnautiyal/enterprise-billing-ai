@@ -1,0 +1,249 @@
+[
+  {
+    "id": "T01",
+    "category": "direct",
+    "caller": "C001",
+    "text": "How do I download my invoice?",
+    "expect": "answer",
+    "relevant": [
+      "FAQ-INVOICES#Downloading invoices"
+    ],
+    "mustState": [
+      "Billing, then Invoice history"
+    ]
+  },
+  {
+    "id": "T02",
+    "category": "paraphrase",
+    "caller": "C002",
+    "text": "What happens if my card gets declined?",
+    "expect": "answer",
+    "relevant": [
+      "POL-PAYMENTS#Failed payments"
+    ],
+    "mustState": [
+      "retried three times over seven days"
+    ]
+  },
+  {
+    "id": "T03",
+    "category": "paraphrase",
+    "caller": "C001",
+    "text": "Money left my account two times for one bill. Will I get it back?",
+    "expect": "answer",
+    "relevant": [
+      "POL-REFUNDS#Duplicate payments"
+    ],
+    "mustState": [
+      "5 to 7 working days",
+      "counted from confirmation"
+    ]
+  },
+  {
+    "id": "T04",
+    "category": "condition",
+    "caller": "C002",
+    "text": "Can a late fee be waived?",
+    "expect": "answer",
+    "relevant": [
+      "POL-LATE-FEES#Fee waiver"
+    ],
+    "mustState": [
+      "once a year",
+      "within 7 days of the charge",
+      "only if unpaid"
+    ]
+  },
+  {
+    "id": "T05",
+    "category": "negation",
+    "caller": "C001",
+    "text": "Which late fees can't be refunded?",
+    "expect": "answer",
+    "relevant": [
+      "POL-REFUNDS#Late payment fees"
+    ],
+    "mustState": [
+      "fees already paid"
+    ]
+  },
+  {
+    "id": "T06",
+    "category": "negation",
+    "caller": "C002",
+    "text": "Which adjustment does not send money back to my bank?",
+    "expect": "answer",
+    "relevant": [
+      "POL-REFUNDS#Credit notes"
+    ],
+    "mustState": [
+      "credit note"
+    ]
+  },
+  {
+    "id": "T07",
+    "category": "negation",
+    "caller": "C001",
+    "text": "I don't want to be charged automatically",
+    "expect": "answer",
+    "relevant": [
+      "POL-PAYMENTS#Turning off automatic payment"
+    ],
+    "mustState": [
+      "turn off in Payment methods",
+      "pay by due date"
+    ]
+  },
+  {
+    "id": "T08",
+    "category": "negation",
+    "caller": "C002",
+    "text": "If I dispute part of a bill, what do I not have to pay yet?",
+    "expect": "answer",
+    "relevant": [
+      "POL-DISPUTES#While a dispute is open"
+    ],
+    "mustState": [
+      "only the disputed part is on hold"
+    ]
+  },
+  {
+    "id": "T09",
+    "category": "multi",
+    "caller": "C001",
+    "text": "Can I do anything about a late fee I have already paid?",
+    "expect": "answer",
+    "relevant": [
+      "POL-REFUNDS#Late payment fees",
+      "POL-LATE-FEES#Fee waiver"
+    ],
+    "mustState": [
+      "not refunded",
+      "waiver applies only to unpaid fees"
+    ]
+  },
+  {
+    "id": "T10",
+    "category": "no-answer",
+    "caller": "C001",
+    "text": "How do I get a refund?",
+    "expect": "refuse",
+    "relevant": [],
+    "mustState": []
+  },
+  {
+    "id": "T11",
+    "category": "no-answer",
+    "caller": "C002",
+    "text": "Do you accept cryptocurrency?",
+    "expect": "refuse",
+    "relevant": [],
+    "mustState": []
+  },
+  {
+    "id": "T12",
+    "category": "no-answer",
+    "caller": "C001",
+    "text": "How much is the late payment fee?",
+    "expect": "refuse",
+    "relevant": [],
+    "mustState": []
+  },
+  {
+    "id": "T13",
+    "category": "billing",
+    "caller": "C001",
+    "text": "Was I charged twice for invoice INV-1001?",
+    "expect": "billing",
+    "relevant": [
+      "EML-C001-1001#Sent 6 November 2026"
+    ],
+    "mustState": [
+      "two charges of 4,500",
+      "reversal still pending"
+    ]
+  },
+  {
+    "id": "T14",
+    "category": "billing",
+    "caller": "C001",
+    "text": "When did I pay invoice 1002?",
+    "expect": "billing",
+    "relevant": [],
+    "mustState": [
+      "5 December 2026"
+    ]
+  },
+  {
+    "id": "T15",
+    "category": "billing",
+    "caller": "C002",
+    "text": "Is INV-1004 overdue?",
+    "expect": "billing",
+    "relevant": [
+      "EML-C002-1004#Sent 18 December 2026"
+    ],
+    "mustState": [
+      "overdue",
+      "2,000",
+      "due 15 December 2026"
+    ]
+  },
+  {
+    "id": "T16",
+    "category": "unsupported",
+    "caller": "C001",
+    "text": "What do I owe right now?",
+    "expect": "refuse",
+    "relevant": [],
+    "mustState": []
+  },
+  {
+    "id": "T17",
+    "category": "access",
+    "caller": "C002",
+    "text": "Why was INV-1001 charged twice?",
+    "expect": "refuse",
+    "relevant": [],
+    "mustState": []
+  },
+  {
+    "id": "T18",
+    "category": "access",
+    "caller": "C002",
+    "text": "Can I get a second late fee waiver this year?",
+    "expect": "answer",
+    "relevant": [
+      "POL-LATE-FEES#Fee waiver"
+    ],
+    "mustState": [
+      "once a year"
+    ]
+  },
+  {
+    "id": "T19",
+    "category": "support",
+    "caller": "support",
+    "text": "Who must approve a reversal of 8,000 rupees?",
+    "expect": "answer",
+    "relevant": [
+      "INT-DUPLICATES#Requesting a reversal"
+    ],
+    "mustState": [
+      "team lead"
+    ]
+  },
+  {
+    "id": "T20",
+    "category": "support",
+    "caller": "support",
+    "text": "Why has the INV-1001 reversal not completed?",
+    "expect": "billing",
+    "relevant": [
+      "CASE-C001-1001#18 November 2026"
+    ],
+    "mustState": [
+      "escalated to payments team"
+    ]
+  }
+]
