@@ -1,66 +1,71 @@
-﻿using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
-using BillingAI.AI;
+﻿using BillingAI.AI;
 using BillingAI.Domain;
 using BillingAI.Infrastructure;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Configuration;
 using OllamaSharp;
 
-var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__BillingAI")
-    ?? throw new InvalidOperationException("Set ConnectionStrings__BillingAI first.");
+// Later sources win, so an environment variable (as in CI) overrides the user secret
+var configuration = new ConfigurationBuilder()
+    .AddUserSecrets<Program>()
+    .AddEnvironmentVariables()
+    .Build();
 
-// Run from the repo root, because this path is relative
-var corpus = JsonSerializer.Deserialize<List<SourceDocument>>(
-    File.ReadAllText("evaluation/retrieval/corpus.json"),
-    new JsonSerializerOptions(JsonSerializerDefaults.Web))
-    ?? throw new InvalidDataException("The corpus is empty.");
+var connectionString = configuration.GetConnectionString("BillingAI")
+    ?? throw new InvalidOperationException("Set ConnectionStrings:BillingAI in user secrets or the environment.");
+
+// Run from the repo root. Every file is parsed before anything is changed
+var documents = MarkdownChunker.LoadDirectory("corpus/documents");
 
 var profile = EmbeddingProfile.Gemma;
-var store = new SqlRetrievalStore(connectionString);
-var profileId = await store.GetOrCreateProfileAsync(profile);
-var stored = await store.GetSourceHashesAsync(profileId);
+var profileId = await new SqlRetrievalStore(connectionString).GetOrCreateProfileAsync(profile);
+var store = new SqlRagStore(connectionString);
+var state = await store.GetStateAsync(profileId);
 
-// Hash exactly what is sent to the model, prefix included
-byte[] Hash(SourceDocument d) => SHA256.HashData(Encoding.UTF8.GetBytes(profile.FormatDocument(d.Text)));
+// 1. Removals first: they need no model
+var removed = state.Keys.Except(documents.Select(d => d.Id)).ToList();
+foreach (var id in removed)
+    await store.DeleteAsync(id);
 
-var changed = corpus
-    .Where(d => !stored.TryGetValue(d.Id, out var old) || !old.SequenceEqual(Hash(d)))
-    .ToList();
-
-// Call the model before writing, so no transaction stays open while it runs
-var embeddings = new Dictionary<string, NewEmbedding>();
-if (changed.Count > 0)
+var plans = documents.Select(document =>
 {
-    using IEmbeddingGenerator<string, Embedding<float>> generator =
-        new OllamaApiClient(new Uri("http://localhost:11434"), profile.ModelName);
+    // References belong to the whole document; each chunk's text includes the title
+    var references = document.Chunks.SelectMany(c => BillingReferences.Extract(c.Text)).Distinct().ToList();
+    state.TryGetValue(document.Id, out var old);
+    return IngestionPlanner.Create(document, references, profile, old?.SourceHash, old?.VectorHashes);
+}).ToList();
 
-    var result = await generator.GenerateAsync(changed.Select(d => profile.FormatDocument(d.Text)));
+using IEmbeddingGenerator<string, Embedding<float>> generator =
+    new OllamaApiClient(new Uri("http://localhost:11434"), profile.ModelName);
 
-    foreach (var (document, embedding) in changed.Zip(result))
+// 2. Then saves that need no model (false sorts before true), so an outage can't delay them
+var saved = 0;
+var embedded = 0;
+foreach (var plan in plans.Where(p => p.NeedsSave).OrderBy(p => p.ToEmbed.Count > 0))
+{
+    var embeddings = new Dictionary<string, NewEmbedding>();
+
+    // 3. Call the model before the transaction opens
+    if (plan.ToEmbed.Count > 0)
     {
-        if (embedding.Vector.Length != profile.Dimensions)
-            throw new InvalidDataException(
-                $"{document.Id}: expected {profile.Dimensions} dimensions, got {embedding.Vector.Length}.");
+        var vectors = await generator.GenerateAsync(plan.ToEmbed.Select(c => profile.FormatDocument(c.Text)));
 
-        embeddings[document.Id] = new NewEmbedding(Hash(document), embedding.Vector);
+        foreach (var (chunk, embedding) in plan.ToEmbed.Zip(vectors))
+        {
+            if (embedding.Vector.Length != profile.Dimensions)
+                throw new InvalidDataException(
+                    $"{chunk.Key}: expected {profile.Dimensions} dimensions, got {embedding.Vector.Length}.");
+
+            embeddings[chunk.Heading] = new NewEmbedding(
+                IngestionPlanner.VectorHash(profile, chunk), embedding.Vector);
+        }
     }
+
+    await store.SaveAsync(profileId, plan.Document, plan.DocumentHash, plan.References, embeddings);
+    saved++;
+    embedded += embeddings.Count;
 }
 
-var referenceCount = 0;
-foreach (var d in corpus)
-{
-    var references = BillingReferences.Extract(d.Text);
-    referenceCount += references.Count;
-    await store.SaveDocumentAsync(profileId, d.Id, d.Text, references, embeddings.GetValueOrDefault(d.Id));
-}
-
-Console.WriteLine($"{corpus.Count} documents: {embeddings.Count} embedded, " +
-                  $"{corpus.Count - embeddings.Count} unchanged; {referenceCount} references");
-
-// Report, rather than delete, rows that are no longer in the corpus
-var extra = (await store.GetDocumentIdsAsync()).Except(corpus.Select(d => d.Id)).ToList();
-if (extra.Count > 0)
-    Console.WriteLine($"WARNING: in the database but not in the corpus: {string.Join(", ", extra)}");
-
-record SourceDocument(string Id, string Text);
+Console.WriteLine($"{documents.Count} documents, {documents.Sum(d => d.Chunks.Count)} chunks: " +
+                  $"{saved} saved, {documents.Count - saved} unchanged, {removed.Count} removed; " +
+                  $"{embedded} chunks embedded");

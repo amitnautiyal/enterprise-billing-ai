@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BillingAI.Api\BillingAI.Api.csproj" />
+    <None Include="..\..\infrastructure\docker\database\003-rag-schema.sql"
+      Link="003-rag-schema.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
     
   <ItemGroup>

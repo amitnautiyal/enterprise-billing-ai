@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>billing-ai-local</UserSecretsId>    
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="BillingAI.UnitTests" />

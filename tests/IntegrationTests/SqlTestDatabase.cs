@@ -22,6 +22,8 @@ public sealed class SqlTestDatabase : IAsyncLifetime
     private string? _server;
 
     public SqlRetrievalStore Store { get; private set; } = null!;
+    public string ConnectionString { get; private set; } = "";
+
     public int ProfileId { get; private set; }
     public int OtherProfileId { get; private set; }
 
@@ -44,7 +46,9 @@ public sealed class SqlTestDatabase : IAsyncLifetime
         _server = new SqlConnectionStringBuilder(configured) { InitialCatalog = "master", Pooling = false }
             .ConnectionString;
 
-        var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "001-retrieval-schema.sql"));
+        var script = string.Join("\nGO\n",
+        await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "001-retrieval-schema.sql")),
+        await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "003-rag-schema.sql")));
         await using (var connection = new SqlConnection(_server))
         {
             await connection.OpenAsync();
@@ -57,8 +61,8 @@ public sealed class SqlTestDatabase : IAsyncLifetime
             }
         }
 
-        Store = new SqlRetrievalStore(
-            new SqlConnectionStringBuilder(configured) { InitialCatalog = _name }.ConnectionString);
+        ConnectionString = new SqlConnectionStringBuilder(configured) { InitialCatalog = _name }.ConnectionString;
+        Store = new SqlRetrievalStore(ConnectionString);
         ProfileId = await Store.GetOrCreateProfileAsync(Profile);
         OtherProfileId = await Store.GetOrCreateProfileAsync(Profile with { ModelName = "other-model" });
 

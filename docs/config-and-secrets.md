@@ -33,7 +33,7 @@ Lesson from Day 4: an environment variable set in a different terminal than the 
 
 ## Secrets
 
-- Today there are no secrets: the local model needs no key.
+- The SQL connection string is the only secret. Locally it is in user secrets (ID `billing-ai-local`), shared by the API, ingestion and retrieval evaluation.
 - Never commit keys or tokens. Keep them out of `appsettings.json`.
 - Development: `dotnet user-secrets` (stored outside the repository).
 - Azure: Key Vault, and prefer Entra ID with managed identity over API keys where the service supports it. Verify the current SDK and role names when Azure is introduced (Week 5, again in Week 9).

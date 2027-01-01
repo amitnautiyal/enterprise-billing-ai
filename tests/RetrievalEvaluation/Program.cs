@@ -5,9 +5,16 @@ using BillingAI.Infrastructure;
 using Microsoft.Extensions.AI;
 using OllamaSharp;
 using BillingAI.Domain;
+using Microsoft.Extensions.Configuration;
 
-var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__BillingAI")
-    ?? throw new InvalidOperationException("Set ConnectionStrings__BillingAI first.");
+// Later sources win, so an environment variable (as in CI) overrides the user secret
+var configuration = new ConfigurationBuilder()
+    .AddUserSecrets<Program>()
+    .AddEnvironmentVariables()
+    .Build();
+
+var connectionString = configuration.GetConnectionString("BillingAI")
+    ?? throw new InvalidOperationException("Set ConnectionStrings:BillingAI in user secrets or the environment.");
 
 var corpus = Load<Document>("evaluation/retrieval/corpus.json");
 var queries = Load<Query>("evaluation/retrieval/queries.json");
