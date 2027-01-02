@@ -1,0 +1,13 @@
+﻿14 tuning questions, 27 chunks, model embeddinggemma
+
+--- no filter ---
+R@1 0.82  R@3 1.00  R@5 1.00  MRR 0.93
+Forbidden chunks in top 5: 25, across 11 questions
+  T15 billing    first relevant at 2; top: CASE-C002-1004#22 December 2026 | EML-C002-1004#Sent 18 December 2026 | CASE-C001-1001#18 November 2026
+  T18 access     first relevant at 2; top: INT-FEE-EXCEPTIONS#Second waiver in a year | POL-LATE-FEES#Fee waiver | POL-LATE-FEES#What a waiver does not cover
+
+--- reference filter ---
+R@1 0.82  R@3 1.00  R@5 1.00  MRR 0.93
+Forbidden chunks in top 5: 23, across 11 questions
+  T15 billing    first relevant at 2; top: CASE-C002-1004#22 December 2026 | EML-C002-1004#Sent 18 December 2026 | POL-LATE-FEES#When a fee applies
+  T18 access     first relevant at 2; top: INT-FEE-EXCEPTIONS#Second waiver in a year | POL-LATE-FEES#Fee waiver | POL-LATE-FEES#What a waiver does not cover

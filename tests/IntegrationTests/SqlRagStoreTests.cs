@@ -110,4 +110,22 @@ public class SqlRagStoreTests(SqlTestDatabase db) : IClassFixture<SqlTestDatabas
         Assert.Equal("old", await Query("SELECT Content FROM rag.Chunk WHERE DocumentId = @Id;", "ATOM"));
         Assert.Equal("1", await VectorCount("ATOM"));
     }
+
+    [SqlFact]
+    public async Task Search_ReferenceFilter_KeepsGeneralAndDropsOtherInvoices()
+    {
+        async Task Add(string id, params string[] references) => await Store.SaveAsync(
+            db.ProfileId, Doc(id, ["role:support"], ("A", id)), new byte[32], references, Vectors(["A"]));
+
+        await Add("MINE", "INV-8001");
+        await Add("THEIRS", "INV-8002");
+        await Add("GENERAL");
+
+        var hits = await Store.SearchAsync(db.ProfileId, SqlTestDatabase.Vector(1f, 0f), 100, ["INV-8001"]);
+        var ids = hits.Select(h => h.DocumentId).ToList();
+
+        Assert.Contains("MINE", ids);
+        Assert.Contains("GENERAL", ids);
+        Assert.DoesNotContain("THEIRS", ids);
+    }
 }

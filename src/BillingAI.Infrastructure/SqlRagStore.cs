@@ -7,6 +7,11 @@ using Microsoft.Data.SqlTypes;
 
 namespace BillingAI.Infrastructure;
 
+public sealed record ChunkHit(string DocumentId, string Heading, double Distance, string Content)
+{
+    public string Key => $"{DocumentId}#{Heading}";
+}
+
 // What is already stored for one document. VectorHashes is keyed by chunk heading, for one profile
 public sealed record StoredDocument(byte[] SourceHash, Dictionary<string, byte[]> VectorHashes);
 
@@ -119,6 +124,48 @@ public sealed class SqlRagStore(string connectionString)
         }
 
         await transaction.CommitAsync(ct);
+    }
+
+    // Exact search over chunks. No access filter yet: that is Day 3
+    public async Task<List<ChunkHit>> SearchAsync(int profileId, ReadOnlyMemory<float> query, int top,
+        IReadOnlyList<string>? references = null, CancellationToken ct = default)
+    {
+        // With references: documents about them, plus general documents that mention none.
+        // Only fixed SQL text is inserted; the values travel as a parameter
+        var filter = references is { Count: > 0 }
+            ? """
+              AND (EXISTS (SELECT 1 FROM rag.DocumentReference AS r
+                           JOIN OPENJSON(@References) WITH (Reference varchar(100) '$') AS q
+                             ON q.Reference = r.Reference
+                           WHERE r.DocumentId = e.DocumentId)
+                   OR NOT EXISTS (SELECT 1 FROM rag.DocumentReference AS r WHERE r.DocumentId = e.DocumentId))
+              """
+            : "";
+
+        await using var connection = await OpenAsync(ct);
+        await using var command = new SqlCommand($"""
+            SELECT TOP (@Top) e.DocumentId, e.Heading,
+                   VECTOR_DISTANCE('cosine', e.Embedding, @Query) AS Distance,
+                   c.Content
+            FROM rag.ChunkEmbedding AS e
+            JOIN rag.Chunk AS c ON c.DocumentId = e.DocumentId AND c.Heading = e.Heading
+            WHERE e.ProfileId = @ProfileId
+            {filter}
+            ORDER BY Distance, e.DocumentId, c.Ordinal;
+            """, connection);
+        command.Parameters.Add("@Top", SqlDbType.Int).Value = top;
+        command.Parameters.Add("@ProfileId", SqlDbType.Int).Value = profileId;
+        command.Parameters.Add("@Query", SqlDbTypeExtensions.Vector).Value = new SqlVector<float>(query);
+        if (filter.Length > 0)
+            command.Parameters.Add(Text("@References", JsonSerializer.Serialize(references)));
+
+        var hits = new List<ChunkHit>();
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+            hits.Add(new ChunkHit(reader.GetString(0), reader.GetString(1),
+                Convert.ToDouble(reader.GetValue(2)), reader.GetString(3)));
+
+        return hits;
     }
 
     // Cascades remove permissions, references, chunks and vectors
